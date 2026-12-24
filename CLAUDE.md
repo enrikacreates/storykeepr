@@ -135,3 +135,13 @@ Before any `git push` or `vercel deploy`, run the project's build (`npm run buil
 
 - If the build fails, fix it before pushing. Don't push "to see if Vercel builds it."
 - Batch related commits and push once, rather than pushing after every small change.
+
+## Story: write down every build
+
+After each build, add an entry to this app's `STORY.md` (create it if there isn't one, and keep whatever is already there):
+
+- The date, what happened and why
+- Enrika's own words, where there are any
+- What was learned, and where else it applies
+
+Follow the file's existing form. Never include keys, contact details, client matters or money.
