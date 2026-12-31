@@ -1,32 +1,33 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { Chevron } from './icons'
 
 interface FoldProps {
   title: string
-  /** Said beside the title, so what's inside is never a surprise */
-  note?: string
+  /** Said with the title, so what's inside is never a surprise */
+  note: string | number
+  /** Its own card, or a line at the end of a list */
+  card?: boolean
   children: ReactNode
-  startOpen?: boolean
 }
 
-export function Fold({ title, note, children, startOpen = false }: FoldProps) {
-  const [open, setOpen] = useState(startOpen)
+export function Fold({ title, note, card, children }: FoldProps) {
+  const [open, setOpen] = useState(false)
   return (
-    <section>
+    <section className="flex flex-col">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="w-full min-h-12 flex items-center justify-between gap-3 text-left rounded-md"
+        className={`flex min-h-16 w-full items-center justify-between gap-4 text-left ${card ? 'rounded-card bg-sheet px-5 sm:px-9' : 'border-t border-rule pt-4'}`}
       >
-        <span className="flex flex-wrap items-baseline gap-x-3">
-          <span className="font-display text-body font-medium text-text-heading">{title}</span>
-          {note && <span className="text-caption text-text-muted">{note}</span>}
+        <span className={card ? 'flex items-baseline gap-3' : 'flex flex-col'}>
+          <span className={`font-serif text-title ${card ? 'text-[26px] leading-none tracking-[-0.01em]' : 'text-[22px]'}`}>{title}</span>
+          <span className={card ? 'meta' : 'text-graphite'}>{note}</span>
         </span>
-        <ChevronDown size={20} className={`shrink-0 text-text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+        <Chevron up={open} />
       </button>
       {/* Hidden, not removed: a half-finished answer is still there on opening it again. */}
-      <div hidden={!open} className="pt-3 flex flex-col gap-3">{children}</div>
+      <div hidden={!open} className={card ? 'pt-5' : 'pt-5 pb-2'}>{children}</div>
     </section>
   )
 }

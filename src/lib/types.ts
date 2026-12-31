@@ -45,7 +45,7 @@ export interface HFrameworkItem {
   key: AllH
   label: string
   prompt: string
-  surface: string // Tailwind class
+  line: string // Tailwind class, the color along its top
   optional?: boolean
 }
 

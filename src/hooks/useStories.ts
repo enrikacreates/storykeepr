@@ -95,20 +95,18 @@ export function useStories() {
     await refresh()
   }, [team, refresh])
 
-  const removeStory = useCallback(async (id: string) => {
-    // Delete audio from storage if it exists
-    const story = stories.find((s) => s.id === id)
-    if (story?.audioPath) {
-      try { await deleteAudio(story.audioPath) } catch { /* ignore */ }
-    }
-
-    await storyDb
+  const removeStory = useCallback(async (story: Story) => {
+    const { error } = await storyDb
       .from('stories')
       .delete()
-      .eq('id', id)
+      .eq('id', story.id)
+    if (error) throw new Error(error.message)
 
-    await refresh()
-  }, [stories, refresh])
+    // The recording goes last, so a story that couldn't be deleted keeps its voice.
+    if (story.audioPath) {
+      try { await deleteAudio(story.audioPath) } catch { /* the story is gone either way */ }
+    }
+  }, [])
 
   return { stories, tags, loading, failed, refresh, createStory, updateStory, removeStory }
 }

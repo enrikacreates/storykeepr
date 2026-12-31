@@ -1,12 +1,9 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router'
+import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from 'react-router'
 import { AuthProvider, useAuth } from '@/lib/auth'
 import { AuthGuard } from '@/components/layout/AuthGuard'
-import { AppShell } from '@/components/layout/AppShell'
 import { LoginPage } from '@/pages/LoginPage'
 import { LibraryPage } from '@/pages/LibraryPage'
-import { NewStoryPage } from '@/pages/NewStoryPage'
-import { StoryDetailPage } from '@/pages/StoryDetailPage'
-import { EditStoryPage } from '@/pages/EditStoryPage'
+import { NewStoryPage, StoryPage } from '@/pages/StoryPage'
 import { StoryDatePage } from '@/pages/StoryDatePage'
 
 function LoginRoute() {
@@ -23,23 +20,20 @@ export function Screens() {
       <Routes>
         <Route path="/login" element={<LoginRoute />} />
         <Route element={<AuthGuard />}>
-          <Route element={<AppShell />}>
-            <Route path="/" element={<LibraryPage />} />
-            <Route path="/new" element={<NewStoryPage />} />
-            <Route path="/story/:id" element={<StoryDetailPage />} />
-            <Route path="/story/:id/edit" element={<EditStoryPage />} />
-            <Route path="/story/:id/date" element={<StoryDatePage />} />
-          </Route>
+          <Route path="/" element={<LibraryPage />} />
+          <Route path="/new" element={<NewStoryPage />} />
+          <Route path="/story/:id" element={<StoryPage />} />
+          <Route path="/story/:id/edit" element={<Navigate to=".." relative="path" replace />} />
+          <Route path="/story/:id/date" element={<StoryDatePage />} />
         </Route>
       </Routes>
     </AuthProvider>
   )
 }
 
+// This kind of router can hold someone on a page with unsaved words. The routes stay in Screens.
+const router = createBrowserRouter([{ path: '*', element: <Screens /> }])
+
 export default function App() {
-  return (
-    <BrowserRouter>
-      <Screens />
-    </BrowserRouter>
-  )
+  return <RouterProvider router={router} />
 }

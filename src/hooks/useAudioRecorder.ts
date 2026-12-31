@@ -2,6 +2,8 @@ import { useState, useRef, useCallback } from 'react'
 
 interface UseAudioRecorderReturn {
   isRecording: boolean
+  /** The microphone was refused, or there isn't one */
+  blocked: boolean
   audioBlob: Blob | null
   audioUrl: string | null
   startRecording: () => Promise<void>
@@ -12,13 +14,16 @@ interface UseAudioRecorderReturn {
 
 export function useAudioRecorder(): UseAudioRecorderReturn {
   const [isRecording, setIsRecording] = useState(false)
+  const [blocked, setBlocked] = useState(false)
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
 
   const startRecording = useCallback(async () => {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    const stream = await navigator.mediaDevices?.getUserMedia({ audio: true }).catch(() => null)
+    setBlocked(!stream)
+    if (!stream) return
     const mediaRecorder = new MediaRecorder(stream)
     mediaRecorderRef.current = mediaRecorder
     chunksRef.current = []
@@ -61,6 +66,7 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
 
   return {
     isRecording,
+    blocked,
     audioBlob,
     audioUrl,
     startRecording,

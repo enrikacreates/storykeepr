@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import type { Story } from '@/lib/types'
 import type { StoryDate } from '@/lib/storyDate'
 import { formatMoment } from '@/lib/utils'
 import { useStories, useStory } from '@/hooks/useStories'
-import { BackButton } from '@/components/story/BackButton'
-import { NotSaved } from '@/components/story/NotSaved'
 import { StoryDatePicker } from '@/components/story/StoryDatePicker'
+import { Arrow, Back } from '@/components/shared/icons'
 import { Loading } from '@/components/shared/Loading'
 import { NotFound } from '@/components/shared/NotFound'
 
@@ -22,11 +21,11 @@ export function StoryDatePage() {
 function DateForm({ story }: { story: Story }) {
   const navigate = useNavigate()
   const { state } = useLocation()
+  const library: string = state?.library ?? '/'
   const { updateStory } = useStories()
   const [date, setDate] = useState<StoryDate | null>(story)
   const [notSaved, setNotSaved] = useState(false)
   const [saving, setSaving] = useState(false)
-  const back = () => navigate(state?.back ?? `/story/${story.id}`, { state })
 
   const save = async () => {
     if (!date) return
@@ -34,7 +33,7 @@ function DateForm({ story }: { story: Story }) {
     setSaving(true)
     try {
       await updateStory(story.id, { date: date.date, datePrecision: date.datePrecision, dateMeans: date.dateMeans })
-      back()
+      navigate(library)
     } catch (e) {
       console.error('Saving the date failed:', e)
       setNotSaved(true)
@@ -43,26 +42,18 @@ function DateForm({ story }: { story: Story }) {
   }
 
   return (
-    <div className="flex flex-col gap-5 pb-4">
-      <BackButton label={story.title} onClick={back} />
-      <h2 className="font-display text-h1 font-medium text-text-heading leading-tight">When is this story from?</h2>
-      <StoryDatePicker start={story} onChange={setDate} />
-      <div className="px-1 flex flex-col gap-1">
-        <p className="flex justify-between gap-3 text-label">
-          <span className="text-text-muted">Added to StoryKeepr</span>
-          <span className="font-semibold text-text-heading">{formatMoment(story.createdAt)}</span>
-        </p>
-        <p className="text-caption text-text-muted">The added date is set for you and never moves the story.</p>
-      </div>
-      <button
-        type="button"
-        onClick={save}
-        disabled={!date || saving}
-        className="min-h-13 w-full bg-primary-teal text-text-inverse rounded-pill text-label font-bold hover:opacity-90 transition-opacity disabled:opacity-40"
-      >
-        {saving ? 'Saving...' : 'Save the date'}
-      </button>
-      {notSaved && <NotSaved />}
+    <div className="mx-auto flex max-w-[600px] flex-col gap-4 px-4 pb-16 pt-3">
+      <Link to={library} className="flex min-h-11 items-center gap-2.5 self-start font-sans text-[13px]"><Back />Library</Link>
+      <main className="flex flex-col gap-7 rounded-sheet bg-sheet px-6 py-9 sm:px-12 sm:py-12">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-[34px] leading-[1.05] tracking-[-0.02em] sm:text-[44px]">When is this story from?</h1>
+          <Link to={`/story/${story.id}`} state={{ library }} className="text-[19px] font-light italic text-graphite underline-offset-4 hover:underline">{story.title}</Link>
+        </div>
+        <StoryDatePicker start={story} onChange={setDate} />
+        <p className="meta">Added to StoryKeepr {formatMoment(story.createdAt)}. That day never moves the story.</p>
+        <button type="button" onClick={save} disabled={!date || saving} className="main-button">{saving ? 'Saving' : 'Save the date'}<Arrow /></button>
+        {notSaved && <p role="alert" className="-mt-3 font-sans text-[13px] text-error">That didn't save. Try again.</p>}
+      </main>
     </div>
   )
 }

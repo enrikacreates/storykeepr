@@ -1,53 +1,38 @@
 import { Link } from 'react-router'
-import { CalendarDays, Mic } from 'lucide-react'
 import type { Story } from '@/lib/types'
-import { formatStoryDate, formatWithinYear, localDay, tellingTime, todayISO } from '@/lib/storyDate'
-import { StoryStatus } from './StoryStatus'
+import { formatPlate, localDay, tellingTime, todayISO } from '@/lib/storyDate'
+import { statusName } from '@/lib/constants'
+import { ThemeChip } from '@/components/shared/ThemeChip'
+import { Mic } from '@/components/shared/icons'
 
-interface StoryRowProps {
-  story: Story
-  /** Under a year, "Dec 30" is enough. Anywhere else the date says its year too. */
-  underYear: boolean
-  /** The library as it's being looked at, for coming back to */
-  library: string
-}
-
-export function StoryRow({ story, underYear, library }: StoryRowProps) {
-  const isNew = localDay(new Date(story.createdAt)) === todayISO()
-  const about = [...story.tags.slice(0, 2), tellingTime(story.fullStoryCopy)].filter(Boolean).join(' · ')
-  const undated = !story.date
-  const showStatus = !undated || !underYear
-
+/** `library` is the library as it's being looked at, for coming back to. */
+export function StoryRow({ story, library }: { story: Story; library: string }) {
+  const [top, under] = formatPlate(story)
+  const length = tellingTime(story.fullStoryCopy)
+  const line = story.shortDescription || story.fullStoryCopy
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-5 shadow-[inset_0_1px_0_var(--color-divider)]">
-      {!undated && (
-        <span className={`basis-full text-caption font-medium text-text-muted ${underYear ? 'sm:basis-20' : 'sm:basis-40'}`}>
-          {underYear ? formatWithinYear(story) : formatStoryDate(story)}
+    <li>
+      <Link
+        to={`/story/${story.id}`}
+        state={{ library }}
+        className="group grid grid-cols-[72px_minmax(0,1fr)] items-start gap-x-4 gap-y-1 border-b border-rule py-[18px] sm:grid-cols-[96px_minmax(0,1fr)_auto] sm:gap-x-6"
+      >
+        <span className="row-span-2 flex aspect-[4/3] w-full flex-col items-center justify-center rounded-plate bg-plate sm:row-span-1">
+          {top ? <span className="text-[17px] leading-[1.15] sm:text-[20px]">{top}</span> : <span className="text-[15px] font-light italic text-graphite">No date</span>}
+          {under && <span className="meta">{under}</span>}
         </span>
-      )}
-      <div className="flex-1 basis-60 min-w-0 flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Link to={`/story/${story.id}`} state={{ library }} className="text-row font-semibold text-text-heading hover:text-primary-teal transition-colors break-words min-w-0">
-            {story.title || 'Untitled Story'}
-          </Link>
-          {isNew && (
-            <span className="text-badge font-semibold px-2.5 py-0.5 rounded-pill bg-surface-mint text-primary-teal whitespace-nowrap">New today</span>
-          )}
-          {story.audioPath && <Mic size={14} aria-label="Has a recording" className="text-primary-teal shrink-0" />}
-        </div>
-        {about && <p className="text-caption text-text-muted">{about}</p>}
-      </div>
-      {showStatus && <StoryStatus status={story.status} />}
-      {undated && (
-        <Link
-          to={`/story/${story.id}/date`}
-          state={{ library, back: library }}
-          aria-label={`Add a date to ${story.title}`}
-          className="inline-flex items-center gap-2 min-h-11 px-5 rounded-pill bg-surface-mint text-primary-teal text-caption font-semibold hover:opacity-80 transition-opacity"
-        >
-          <CalendarDays size={18} /> Add a date
-        </Link>
-      )}
+        <span className="flex min-w-0 flex-col gap-2">
+          <span className="break-words text-[22px] leading-[1.2] text-title underline-offset-4 group-hover:underline sm:text-[28px]">{story.title || 'Untitled Story'}</span>
+          {line && <span className="line-clamp-2 break-words text-[16px] font-light italic leading-snug text-graphite sm:text-[17px]">{line}</span>}
+          {story.tags.length > 0 && <span className="flex flex-wrap gap-1.5">{story.tags.map((t) => <ThemeChip key={t} theme={t} />)}</span>}
+        </span>
+        <span className="meta col-start-2 flex flex-wrap gap-x-2 sm:col-start-3 sm:flex-col sm:items-end sm:text-right">
+          <span>{statusName(story.status)}</span>
+          {length && <span>{length} aloud</span>}
+          {localDay(new Date(story.createdAt)) === todayISO() && <span>New today</span>}
+          {story.audioPath && <span className="flex items-center gap-1"><Mic size={12} />Recorded</span>}
+        </span>
+      </Link>
     </li>
   )
 }

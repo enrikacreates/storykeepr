@@ -5,6 +5,8 @@ import type { Team, TeamMember } from './types'
 
 interface AuthState {
   user: User | null
+  /** Empty if they never gave one */
+  firstName: string
   session: Session | null
   team: Team | null
   teamMember: TeamMember | null
@@ -84,12 +86,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: error as Error | null, needsConfirmation }
   }
 
+  const firstName = String(user?.user_metadata?.full_name ?? '').trim().split(/\s+/)[0]
+
   const signOut = async () => {
     await supabase.auth.signOut()
   }
 
   return (
-    <AuthContext.Provider value={{ user, session, team, teamMember, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, firstName, session, team, teamMember, loading, signIn, signUp, signOut }}>
       {children}
     </AuthContext.Provider>
   )

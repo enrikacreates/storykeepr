@@ -1,23 +1,10 @@
-import { Trash2 } from 'lucide-react'
+import { Close } from '@/components/shared/icons'
 
-interface AudioPlayerProps {
-  audioUrl: string
-  onRemove?: () => void
-}
-
-export function AudioPlayer({ audioUrl, onRemove }: AudioPlayerProps) {
+export function AudioPlayer({ audioUrl, onRemove }: { audioUrl: string; onRemove: () => void }) {
   return (
-    <div className="flex items-center gap-3 bg-surface-mint rounded-lg p-3">
-      <audio controls src={audioUrl} className="flex-1 h-8" />
-      {onRemove && (
-        <button
-          type="button"
-          onClick={onRemove}
-          className="text-text-muted hover:text-error transition-colors"
-        >
-          <Trash2 size={16} />
-        </button>
-      )}
+    <div className="flex items-center gap-1">
+      <audio controls src={audioUrl} aria-label="Your recording" className="h-9 min-w-0 flex-1" />
+      <button type="button" onClick={onRemove} aria-label="Take the recording off" className="-mr-2 flex h-9 w-9 shrink-0 items-center justify-center text-graphite hover:text-error"><Close size={12} /></button>
     </div>
   )
 }

@@ -1,16 +1,12 @@
 import { useState } from 'react'
-import { CalendarDays } from 'lucide-react'
-import { EARLIEST_YEAR, MONTHS, formatStoryDate, makeStoryDate, todayISO, type DateMeans, type DatePrecision, type StoryDate } from '@/lib/storyDate'
+import { DATE_MEANS, EARLIEST_YEAR, MONTHS, formatStoryDate, makeStoryDate, todayISO, type DateMeans, type DatePrecision, type StoryDate } from '@/lib/storyDate'
+import { Toggle } from '@/components/shared/Toggle'
 
 const CHOICES: { key: DatePrecision; label: string }[] = [
   { key: 'day', label: 'The exact day' },
   { key: 'month', label: 'A month and year' },
   { key: 'year', label: 'Just the year' },
   { key: 'none', label: 'Not sure yet' },
-]
-const MEANS: { key: DateMeans; label: string }[] = [
-  { key: 'written', label: 'I wrote it then' },
-  { key: 'happened', label: 'It happened then' },
 ]
 
 interface StoryDatePickerProps {
@@ -19,8 +15,6 @@ interface StoryDatePickerProps {
   /** Null while the date isn't finished, so nothing half-filled gets saved. */
   onChange: (date: StoryDate | null) => void
 }
-
-const field = 'min-h-12 bg-bg-cream rounded-md px-4 text-label text-text-heading focus:outline-none'
 
 export function StoryDatePicker({ start, onChange }: StoryDatePickerProps) {
   const known = start.datePrecision
@@ -48,94 +42,69 @@ export function StoryDatePicker({ start, onChange }: StoryDatePickerProps) {
   const whole = build(precision, parts, means)
 
   return (
-    <div className="flex flex-col gap-5">
-      <fieldset className="flex flex-col gap-2">
+    <div className="flex flex-col gap-6 font-sans text-[13px]">
+      <p aria-live="polite" className="font-serif text-[26px] leading-tight">{whole ? formatStoryDate(whole) : 'When was it?'}</p>
+
+      <fieldset className="flex flex-col border-t border-rule">
         <legend className="sr-only">How much of the date do you know?</legend>
         {CHOICES.map((c) => (
-          <label
-            key={c.key}
-            className={`min-h-13 flex items-center gap-3.5 px-4 rounded-md text-label font-semibold cursor-pointer transition-colors has-focus-visible:shadow-[var(--state-focus-ring)] ${
-              precision === c.key ? 'bg-surface-mint text-primary-teal' : 'bg-bg-white text-text'
-            }`}
-          >
+          <label key={c.key} className={`flex min-h-12 cursor-pointer items-center gap-3 border-b border-rule text-[15px] ${precision === c.key ? 'text-ink' : 'text-graphite'}`}>
             <input
               type="radio"
               name="date-precision"
               checked={precision === c.key}
               onChange={() => change({ precision: c.key })}
-              className="w-5 h-5 m-0 shrink-0 accent-primary-teal"
+              className="m-0 h-[18px] w-[18px] shrink-0 accent-title"
             />
             {c.label}
           </label>
         ))}
       </fieldset>
 
-      <div className="bg-bg-white rounded-lg shadow-card p-5 flex flex-col gap-4">
-        <p aria-live="polite" className="flex items-center gap-3 font-display text-h3 font-medium text-text-heading">
-          <CalendarDays size={24} className="text-primary-teal shrink-0" />
-          {whole ? formatStoryDate(whole) : 'When was it?'}
-        </p>
-
-        {precision === 'day' && (
+      {precision === 'day' && (
+        <input
+          type="date"
+          aria-label="Day"
+          value={parts.day}
+          max={todayISO()}
+          min={`${EARLIEST_YEAR}-01-01`}
+          // The month and year come along, for anyone who then picks one of those.
+          onChange={(e) => change({ parts: e.target.value
+            ? { day: e.target.value, month: Number(e.target.value.slice(5, 7)), year: e.target.value.slice(0, 4) }
+            : { day: '' } })}
+          className="field"
+        />
+      )}
+      {(precision === 'month' || precision === 'year') && (
+        <div className="flex gap-4">
+          {precision === 'month' && (
+            <select aria-label="Month" value={parts.month} onChange={(e) => change({ parts: { month: Number(e.target.value) } })} className="field flex-1">
+              <option value={0} disabled>Month</option>
+              {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+            </select>
+          )}
           <input
-            type="date"
-            aria-label="Day"
-            value={parts.day}
-            max={todayISO()}
-            min={`${EARLIEST_YEAR}-01-01`}
-            // The month and year come along, for anyone who then picks one of those.
-            onChange={(e) => change({ parts: e.target.value
-              ? { day: e.target.value, month: Number(e.target.value.slice(5, 7)), year: e.target.value.slice(0, 4) }
-              : { day: '' } })}
-            className={`${field} w-full`}
+            type="text"
+            inputMode="numeric"
+            maxLength={4}
+            aria-label="Year"
+            placeholder="Year"
+            value={parts.year}
+            onChange={(e) => change({ parts: { year: e.target.value.replace(/\D/g, '') } })}
+            className="field min-w-0 flex-1"
           />
-        )}
-        {(precision === 'month' || precision === 'year') && (
-          <div className="flex flex-wrap gap-2">
-            {precision === 'month' && (
-              <select aria-label="Month" value={parts.month} onChange={(e) => change({ parts: { month: Number(e.target.value) } })} className={`${field} flex-1 basis-36`}>
-                <option value={0} disabled>Month</option>
-                {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-              </select>
-            )}
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={4}
-              aria-label="Year"
-              placeholder="Year"
-              value={parts.year}
-              onChange={(e) => change({ parts: { year: e.target.value.replace(/\D/g, '') } })}
-              className={`${field} flex-1 basis-24 min-w-0`}
-            />
-          </div>
-        )}
-        {!whole && (
-          <p className="text-caption text-text-muted">
-            Fill in a date up to today, or pick "Not sure yet" and add it any time.
-          </p>
-        )}
+        </div>
+      )}
+      {!whole && <p className="text-graphite">Fill in a date up to today, or pick "Not sure yet" and add it any time.</p>}
 
-        {precision === 'none' ? (
-          <p className="text-caption text-text-muted">It waits under "No date yet" until you remember.</p>
-        ) : (
-          <div role="group" aria-label="What this date means" className="flex flex-wrap gap-2">
-            {MEANS.map((m) => (
-              <button
-                key={m.key}
-                type="button"
-                aria-pressed={means === m.key}
-                onClick={() => change({ means: m.key })}
-                className={`min-h-11 px-4 rounded-pill text-caption font-semibold transition-colors ${
-                  means === m.key ? 'bg-primary-teal text-text-inverse' : 'bg-bg-cream text-text'
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      {precision === 'none' ? (
+        <p className="text-graphite">It waits under "No date yet" until you remember.</p>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <span aria-hidden="true" className="label">The date is when it</span>
+          <Toggle label="The date is when it" choices={DATE_MEANS} value={means} onChange={(m) => change({ means: m })} />
+        </div>
+      )}
     </div>
   )
 }

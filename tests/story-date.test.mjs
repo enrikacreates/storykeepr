@@ -1,17 +1,17 @@
 /** The date rules on their own. Needs no database. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { byYear, formatStoryDate, formatWithinYear, localDay, makeStoryDate, tellingTime } from '../src/lib/storyDate.ts'
+import { formatPlate, formatStoryDate, localDay, makeStoryDate, newestFirst, tellingTime } from '../src/lib/storyDate.ts'
 
 const today = '2026-12-31'
 const make = (precision, parts = {}) => makeStoryDate(precision, parts, 'written', today)
 
 test('a date says only what is known', () => {
-  const say = (p, parts) => { const d = make(p, parts); return [formatStoryDate(d), formatWithinYear(d)] }
-  assert.deepEqual(say('day', { day: '2023-03-08' }), ['March 8, 2023', 'Mar 8'])
-  assert.deepEqual(say('month', { month: 5, year: 2021 }), ['May 2021', 'May'])
-  assert.deepEqual(say('year', { year: 2019 }), ['2019', 'Year only'])
-  assert.deepEqual(say('none'), ['No date yet', ''])
+  const say = (p, parts) => { const d = make(p, parts); return [formatStoryDate(d), ...formatPlate(d)] }
+  assert.deepEqual(say('day', { day: '2023-03-08' }), ['March 8, 2023', 'Mar 8', '2023'])
+  assert.deepEqual(say('month', { month: 5, year: 2021 }), ['May 2021', 'May', '2021'])
+  assert.deepEqual(say('year', { year: 2019 }), ['2019', '2019', ''])
+  assert.deepEqual(say('none'), ['No date yet', '', ''])
 })
 
 test('half a date, a day that never was, or one still to come is not a date', () => {
@@ -27,11 +27,7 @@ test('the library runs newest first, with the vaguer dates after the days in the
     s('no date, added first', 'none', {}, '2026-01-01T10:00:00Z'), s('2021 only', 'year', { year: 2021 }), s('May 2021', 'month', { month: 5, year: 2021 }),
     s('May 1', 'day', { day: '2021-05-01' }), s('Jan 1', 'day', { day: '2021-01-01' }), s('June 2', 'day', { day: '2021-06-02' }), s('no date', 'none'), s('2026', 'day', { day: '2026-12-30' }),
   ]
-  assert.deepEqual(byYear(mixed).map((g) => [g.year, g.stories.map((x) => x.name)]), [
-    ['2026', ['2026']],
-    ['2021', ['June 2', 'May 1', 'May 2021', 'Jan 1', '2021 only']],
-    [null, ['no date', 'no date, added first']],
-  ])
+  assert.deepEqual(mixed.sort(newestFirst).map((x) => x.name), ['2026', 'June 2', 'May 1', 'May 2021', 'Jan 1', '2021 only', 'no date', 'no date, added first'])
 })
 
 test('today is the day it is here, late in the evening too', () => {

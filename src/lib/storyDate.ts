@@ -13,6 +13,11 @@ export interface StoryDate {
   dateMeans: DateMeans
 }
 
+export const DATE_MEANS: { key: DateMeans; label: string }[] = [
+  { key: 'happened', label: 'Happened' },
+  { key: 'written', label: 'Was written' },
+]
+
 export const EARLIEST_YEAR = 1900
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
@@ -62,13 +67,13 @@ export function formatStoryDate({ date, datePrecision }: StoryDate): string {
   return `${MONTHS[m - 1]} ${d}, ${y}`
 }
 
-/** The same, for a list that already shows the year: "Dec 30", "May" or "Year only" */
-export function formatWithinYear({ date, datePrecision }: StoryDate): string {
-  if (!date || datePrecision === 'none') return ''
-  const [, m, d] = split(date)
-  if (datePrecision === 'year') return 'Year only'
-  if (datePrecision === 'month') return MONTHS[m - 1]
-  return `${MONTHS[m - 1].slice(0, 3)} ${d}`
+/** The two lines on a story's date plate: ["Dec 30", "2026"], ["May", "2021"], ["2019", ""], or empty with no date */
+export function formatPlate({ date, datePrecision }: StoryDate): [string, string] {
+  if (!date || datePrecision === 'none') return ['', '']
+  const [y, m, d] = split(date)
+  if (datePrecision === 'year') return [String(y), '']
+  const month = MONTHS[m - 1].slice(0, 3)
+  return [datePrecision === 'month' ? month : `${month} ${d}`, String(y)]
 }
 
 /** Newest first. A story with only a month or a year comes after the days in it. No date comes last. */
@@ -78,18 +83,6 @@ export function newestFirst<T extends StoryDate & { createdAt: string }>(a: T, b
   // "2021-05-09" > "2021-05" > "2021", so what's known does the sorting.
   const known = (s: T) => s.date!.slice(0, s.datePrecision === 'year' ? 4 : s.datePrecision === 'month' ? 7 : 10)
   return desc(known(a), known(b)) || desc(a.createdAt, b.createdAt)
-}
-
-/** Stories under their year, newest year first, then the ones with no date (year: null). */
-export function byYear<T extends StoryDate & { createdAt: string }>(stories: T[]): { year: string | null; stories: T[] }[] {
-  const groups: { year: string | null; stories: T[] }[] = []
-  for (const story of [...stories].sort(newestFirst)) {
-    const year = story.date?.slice(0, 4) ?? null
-    const last = groups.at(-1)
-    if (last?.year === year) last!.stories.push(story)
-    else groups.push({ year, stories: [story] })
-  }
-  return groups
 }
 
 /** About how long it takes to tell aloud: "40 sec", "1 min 45", "3 min". Empty with no words. */

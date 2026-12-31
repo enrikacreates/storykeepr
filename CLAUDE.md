@@ -12,12 +12,11 @@
 ## Tech Stack
 
 - **Frontend:** React 19 + Vite 8 + TypeScript 5.9
-- **Styling:** Tailwind CSS v4 with CreamyDesign tokens
+- **Styling:** Tailwind CSS v4 with the tokens in `src/index.css`
 - **Routing:** React Router v7
 - **Database:** StoryKeepr's own Neon database, reached through `api/db.js`
 - **Sign-in, teams and recordings:** Supabase (shared project `bmwpqxsdarevgaznslcz`)
 - **Audio:** MediaRecorder API (browser-native) + Supabase Storage
-- **Icons:** lucide-react
 - **Deploy:** Vercel
 
 ---
@@ -41,10 +40,10 @@
 - `src/lib/types.ts` — All TypeScript interfaces + row mapping functions
 - `src/lib/constants.ts` — the 7H and the other H's, prompts, colors, and Raw / Polishing / Ready
 - `src/lib/storyDate.ts` — everything about when a story is from
-- `src/hooks/useStoryDraft.ts` — what an editor holds. All three editors share it, with `components/story/fields.tsx`
+- `src/hooks/useStoryDraft.ts` — what the story page holds while someone writes, and whether it's all saved
 
 ### Hooks Pattern
-Each feature has a hook: `useStories`, `useSearch`, `useAudioRecorder`. Hooks use `useState` + `useCallback` + fetch-on-mount. No TanStack Query or Zustand.
+Each feature has a hook: `useStories`, `useStoryDraft`, `useAudioRecorder`. Hooks use `useState` + `useCallback` + fetch-on-mount. No TanStack Query or Zustand.
 
 ### When a story is from
 - `date` is the story's own date. `created_at` is the day it was added. Never use one for the other
@@ -62,19 +61,16 @@ Each feature has a hook: `useStories`, `useSearch`, `useAudioRecorder`. Hooks us
 
 ## Design System
 
-**The look is changing.** Enrika asked on 2026-12-31 for "something more modern, clean, chic" and is picking the style. Everything about the look is a token in `src/index.css` (colors, type, spacing, shapes, shadows). Keep it that way: screens name tokens, never a color or a size of their own.
+Delivery's look, softened, settled with Enrika on 2026-12-31 on the design canvas. It's all in `src/index.css`: screens name tokens (`bg-sheet`, `text-title`, `rounded-card`), never a color of their own.
 
-Uses **CreamyDesign** with these specifics:
-- **NO borders or outlines on ANY element** — shadows only
-- Cards: `shadow-card`, inputs: `shadow-input`, floating elements: `shadow-float`
-- Buttons: `rounded-full` pills
-- Cream layering: `bg-bg-cream` (app) → `bg-bg-cream-light` (cards) → `bg-bg-white` (elevated)
-- Display font: **Fredoka** (`font-display`)
-- UI font: **Inter** (`font-sans`)
-- Focus states use box-shadow rings, not outline/border
-
-### H Colors
-Each H names its surface token in `src/lib/constants.ts`.
+- **Surfaces:** smoky `paper`, near-white `sheet`. Thin lines, no shadows
+- **Three blue grays:** `button` for the main action, `title` for titles and whatever is switched on, `ink` for body text and thin lines. No black anywhere
+- **Type:** Newsreader for stories and titles, Instrument Sans for everything around them
+- **Corners:** sheet 24, card 18, main button 14, toggle 11, date plate 10
+- **One warm accent:** `leaf`, for "start here" only
+- **Contrast:** every pair of text and background passes WCAG AA. The numbers are at the top of the file. Check them before lightening anything
+- Icons are drawn in `components/shared/icons.tsx`. The mark is an open book in `title`
+- `Dialog` is the browser's own `<dialog>`, `Pick` a real `<select>` under quiet words, `Grow` a textarea as tall as its writing. Use these before making another
 
 ---
 
@@ -96,10 +92,9 @@ RLS: `storykeepr.user_team_ids()` (SECURITY DEFINER) for team-scoped access.
 
 | Path | Page | Purpose |
 |------|------|---------|
-| `/` | LibraryPage | Every story by date or by readiness, with search and tags |
-| `/new` | NewStoryPage | Just write, or walk through the 7H |
-| `/story/:id` | StoryDetailPage | The whole story, how ready it is, and its H's |
-| `/story/:id/edit` | EditStoryPage | Edit all story fields |
+| `/` | LibraryPage | Every story by date or by readiness, with search and filters. What's picked is in the address |
+| `/new` | NewStoryPage | The story page, empty |
+| `/story/:id` | StoryPage | Read and write in one place, with the 7H in a panel beside it |
 | `/story/:id/date` | StoryDatePage | "When is this story from?" |
 | `/login` | LoginPage | Auth (sign in/up) |
 
@@ -134,8 +129,7 @@ The database goes first, then the app: `node scripts/own-db/build.mjs` with the 
 ## Important Notes for Agents
 
 - **Designer-led project** — respect visual/design decisions, collaborate don't override
-- **Shadow-only** — never add `border` or `outline` classes to any element
-- **CreamyDesign** reference: `/Apps/CreamyDesign.md`
+- **Unsaved words** — the story page holds someone back with a question before anything typed is lost. Keep it on any new way to leave
 - **Shared Supabase** — never modify public schema tables (teams, team_members) from this app
 - **React (not Next.js)** — this is a Vite + React SPA
 - All data queries go through hooks in `src/hooks/`

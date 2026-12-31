@@ -1,6 +1,6 @@
 import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { MemoryRouter, useLocation } from 'react-router'
+import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
 import './style.css'
 import { Screens } from '../src/App'
 import { restore, rows } from './supabase'
@@ -26,17 +26,15 @@ function Remember() {
 
 function start(saved?: Saved) {
   if (saved?.rows) restore(saved.rows)
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <MemoryRouter initialEntries={[saved?.path ?? '/']}>
-        <Remember />
-        <p className="bg-surface-mint text-primary-teal text-caption font-semibold text-center px-5 py-2.5">
-          Test version with made-up stories. What you change here goes away when you close it.
-        </p>
-        <Screens />
-      </MemoryRouter>
-    </StrictMode>,
+  const page = (
+    <>
+      <Remember />
+      <p className="bg-mist px-5 py-2.5 text-center font-sans text-[13px]">Test version with made-up stories. What you change here goes away when you close it.</p>
+      <Screens />
+    </>
   )
+  const router = createMemoryRouter([{ path: '*', element: page }], { initialEntries: [saved?.path ?? '/'] })
+  createRoot(document.getElementById('root')!).render(<StrictMode><RouterProvider router={router} /></StrictMode>)
 }
 if (hot?.ready) hot.ready(start)
 else start(hot?.data)

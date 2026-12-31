@@ -44,7 +44,7 @@ window.fetch = async (input, init) => {
 
 export const storyDb = createDb('/api/db', async () => 'test')
 
-const session = { access_token: 'test', user: { id: 'you' } }
+const session = { access_token: 'test', user: { id: 'you', user_metadata: { full_name: 'Enrika' } } }
 const one = (row: Row) => {
   const q = { select: () => q, eq: () => q, limit: () => q, single: async () => ({ data: row }) }
   return q

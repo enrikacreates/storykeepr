@@ -1,5 +1,19 @@
 # StoryKeepr: the story
 
+## 2026-12-31: Delivery's clothes, softened
+
+**What happened.** StoryKeepr has its new look, in the test version. Reading a story and writing it are now one page, with the 7H in a panel beside it.
+
+**Why.** Enrika asked for "something more modern, clean, chic", and picked Delivery.
+
+**The turns.**
+- The first drawing was a loose take on Delivery, and Enrika saw it at once: "oh this doesn't look like delivery at all to me.. let's just port over Deliver style bit for bit then I'll tell you how we might soften it." The exact copy was the right place to start softening from.
+- Then the softening went one note at a time. Blue gray for black, "no black btn's anywhere", a darker one for titles, the darkest for body text, rounder corners, and rounder again.
+- Halfway through came "does it meeet ADA standards". Everything did but the main button, which missed by a hair. The rule Enrika gave back is a good one to keep: as dark as necessary "and no darker".
+- With one page for reading and writing, it's easier to leave with words unsaved. So the page asks first.
+
+**What we learned.** When someone names a look they love, copy it exactly before changing it. They can only say what to soften once they recognize it. And check contrast while the colors are still being picked, when fixing it costs one shade.
+
 ## 2026-12-31: A library that remembers when
 
 **What happened.** The first new piece of StoryKeepr, built as a test version. Stories line up by the day they're from. Each one is Raw, Polishing or Ready. Enrika's own 7H leads, and the other H's wait in a fold with everything already written in them. Not live: that waits for its own yes.
