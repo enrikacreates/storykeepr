@@ -25,6 +25,7 @@ import { Dialog } from '@/components/shared/Dialog'
 import { Grow } from '@/components/shared/Grow'
 import { Arrow, Back } from '@/components/shared/icons'
 import { Loading } from '@/components/shared/Loading'
+import { usePage } from '@/hooks/usePage'
 import { NotFound } from '@/components/shared/NotFound'
 import { Toggle } from '@/components/shared/Toggle'
 
@@ -51,6 +52,7 @@ function Page({ story, reload, framework: picked }: { story?: Story; reload?: ()
   const { draft, set, changed, markSaved } = useStoryDraft(story, picked)
   const { frameworks, loading: findingFrameworks } = useFrameworks()
   const coach = useCoach(story?.id)
+  usePage(story?.title || 'New story')
   const recorder = useAudioRecorder()
   const [oldAudioUrl, setOldAudioUrl] = useState<string | null>(null)
   const [keepOldAudio, setKeepOldAudio] = useState(true)

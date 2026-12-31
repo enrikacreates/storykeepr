@@ -7,6 +7,7 @@ import { Dialog } from '@/components/shared/Dialog'
 import { Grow } from '@/components/shared/Grow'
 import { Arrow, Close, Plus } from '@/components/shared/icons'
 import { Loading } from '@/components/shared/Loading'
+import { usePage } from '@/hooks/usePage'
 import { NotFound } from '@/components/shared/NotFound'
 import { Toggle } from '@/components/shared/Toggle'
 
@@ -38,6 +39,7 @@ export function EditFrameworkPage() {
 function Form({ id, start }: { id?: string; start?: Framework }) {
   const navigate = useNavigate()
   const { saveFramework } = useFrameworks()
+  usePage(id ? 'Change this framework' : 'Add a framework')
   const [form, setForm] = useState(() => ({
     name: start?.name ?? '',
     credit: start?.credit ?? '',

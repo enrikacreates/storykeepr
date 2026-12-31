@@ -7,6 +7,7 @@ import { useStories, useStory } from '@/hooks/useStories'
 import { StoryDatePicker } from '@/components/story/StoryDatePicker'
 import { Arrow, Back } from '@/components/shared/icons'
 import { Loading } from '@/components/shared/Loading'
+import { usePage } from '@/hooks/usePage'
 import { NotFound } from '@/components/shared/NotFound'
 
 /** "When is this story from?", on its own page, so an old story gets its date in a few taps. */
@@ -23,6 +24,7 @@ function DateForm({ story }: { story: Story }) {
   const { state } = useLocation()
   const library: string = state?.library ?? '/'
   const { updateStory } = useStories()
+  usePage('When is this story from?')
   const [date, setDate] = useState<StoryDate | null>(story)
   const [notSaved, setNotSaved] = useState(false)
   const [saving, setSaving] = useState(false)

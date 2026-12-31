@@ -6,6 +6,7 @@ import { SiteNav } from '@/components/layout/SiteNav'
 import { Dialog } from '@/components/shared/Dialog'
 import { Arrow } from '@/components/shared/icons'
 import { Loading } from '@/components/shared/Loading'
+import { usePage } from '@/hooks/usePage'
 import { NotFound } from '@/components/shared/NotFound'
 
 /** One framework, laid out to read. */
@@ -16,6 +17,7 @@ export function FrameworkPage() {
   const [asking, setAsking] = useState(false)
   const [problem, setProblem] = useState('')
   const framework = frameworks.find((f) => f.id === id)
+  usePage(framework?.name ?? 'Framework')
   if (!framework && loading) return <Loading />
   if (!framework) return <NotFound what="framework" to="/frameworks" back="Back to frameworks" />
 

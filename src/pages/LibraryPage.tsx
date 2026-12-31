@@ -11,6 +11,7 @@ import { StoryRow } from '@/components/library/StoryRow'
 import { Fold } from '@/components/shared/Fold'
 import { Loading } from '@/components/shared/Loading'
 import { Pick } from '@/components/shared/Pick'
+import { usePage } from '@/hooks/usePage'
 import { Arrow } from '@/components/shared/icons'
 
 const READINESS = [...STATUSES].reverse().map((s) => ({ key: s.key, label: statusName(s.key) }))
@@ -18,6 +19,7 @@ const FILTER = 'inline-flex min-h-9 items-center gap-1.5 text-graphite'
 
 export function LibraryPage() {
   const { stories, tags, loading, failed, refresh } = useStories()
+  usePage()
   // What's being looked at is in the address, so coming back from a story returns to it
   const [params, setParams] = useSearchParams()
   const get = (key: string) => params.get(key) ?? ''

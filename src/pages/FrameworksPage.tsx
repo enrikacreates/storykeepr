@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { useFrameworks } from '@/hooks/useFrameworks'
+import { usePage } from '@/hooks/usePage'
 import { partLine } from '@/lib/frameworks'
 import { SiteNav } from '@/components/layout/SiteNav'
 import { Loading } from '@/components/shared/Loading'
@@ -8,6 +9,7 @@ import { Plus } from '@/components/shared/icons'
 /** Every framework: the ones that come with StoryKeepr, and the ones added since. */
 export function FrameworksPage() {
   const { frameworks, loading, failed, refresh } = useFrameworks()
+  usePage('Frameworks')
   return (
     <div className="mx-auto flex max-w-[1440px] flex-col gap-12 px-4 pb-16 pt-6 sm:px-10 sm:pt-10 lg:gap-14 lg:px-[120px]">
       <SiteNav />
