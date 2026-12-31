@@ -1,4 +1,5 @@
 import type { StoryDate } from './storyDate'
+import type { FrameworkNotes } from './frameworks'
 
 export type StoryStatus = 'raw' | 'polishing' | 'ready'
 
@@ -25,6 +26,11 @@ export interface Story extends StoryDate {
   humility?: string
   hiddenHeroes?: string
   headspace?: string
+
+  /** The framework picked for this story: one that comes with the app, or the id of one of the team's own */
+  framework: string
+  /** What's under each part of every framework but the 7H, whose answers have their own fields above */
+  frameworkNotes: FrameworkNotes
 
   // Media
   audioPath?: string
@@ -90,6 +96,8 @@ export function rowToStory(row: Record<string, unknown>): Story {
     headspace: row.headspace as string | undefined,
     happenstance: row.happenstance as string | undefined,
     humanNature: row.human_nature as string | undefined,
+    framework: (row.framework as string) || '7h',
+    frameworkNotes: (row.framework_notes as FrameworkNotes) || {},
     audioPath: row.audio_path as string | undefined,
     status: (row.status as StoryStatus) || 'raw',
     tags: (row.tags as string[]) || [],
@@ -124,6 +132,8 @@ export function storyToRow(story: Partial<Story> & { teamId: string }) {
     ...(story.headspace !== undefined && { headspace: story.headspace || null }),
     ...(story.happenstance !== undefined && { happenstance: story.happenstance || null }),
     ...(story.humanNature !== undefined && { human_nature: story.humanNature || null }),
+    ...(story.framework !== undefined && { framework: story.framework }),
+    ...(story.frameworkNotes !== undefined && { framework_notes: story.frameworkNotes }),
     ...(story.audioPath !== undefined && { audio_path: story.audioPath || null }),
     ...(story.tags !== undefined && { tags: story.tags }),
     ...(story.mood !== undefined && { mood: story.mood || null }),

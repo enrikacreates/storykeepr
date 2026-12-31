@@ -10,5 +10,9 @@ export default createHandler({
   supabaseUrl,
   supabaseKey,
   before: keepTeams({ schema: 'storykeepr', supabaseUrl, supabaseKey }),
-  tables: { stories: ['select', 'insert', 'update', 'upsert', 'delete'] },
+  tables: {
+    stories: ['select', 'insert', 'update', 'upsert', 'delete'],
+    frameworks: ['select', 'insert', 'update', 'delete'],
+    coach_replies: ['select'], // written by api/coach.js
+  },
 })

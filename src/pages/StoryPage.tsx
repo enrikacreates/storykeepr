@@ -1,24 +1,29 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, useBlocker, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { Story, StoryInput, StoryStatus } from '@/lib/types'
 import { useAuth } from '@/lib/auth'
 import { useStories, useStory } from '@/hooks/useStories'
-import { useStoryDraft } from '@/hooks/useStoryDraft'
+import { useCoach } from '@/hooks/useCoach'
+import { useFrameworks } from '@/hooks/useFrameworks'
+import { answerPart, answersFor, useStoryDraft } from '@/hooks/useStoryDraft'
 import { useAudioRecorder } from '@/hooks/useAudioRecorder'
-import { LEAD_H_ITEMS, MORE_H_ITEMS } from '@/lib/constants'
+import { MORE_H_ITEMS } from '@/lib/constants'
+import { SEVEN_H } from '@/lib/frameworks'
 import { DATE_MEANS, formatStoryDate, tellingTime, type StoryDate } from '@/lib/storyDate'
 import { formatMoment, writtenHs } from '@/lib/utils'
 import { getAudioUrl } from '@/lib/storage'
 import { AudioPlayer } from '@/components/audio/AudioPlayer'
 import { RecordButton } from '@/components/audio/RecordButton'
-import { HPanel } from '@/components/story/HPanel'
+import { CoachPanel } from '@/components/story/CoachPanel'
+import { FrameworkCard } from '@/components/story/FrameworkCard'
+import { FrameworkPanel } from '@/components/story/FrameworkPanel'
 import { StatusPicker } from '@/components/story/StatusPicker'
 import { StoryDatePicker } from '@/components/story/StoryDatePicker'
 import { ThemesField } from '@/components/story/ThemesField'
 import { Avatar } from '@/components/shared/Avatar'
 import { Dialog } from '@/components/shared/Dialog'
 import { Grow } from '@/components/shared/Grow'
-import { Arrow, Back, Heart } from '@/components/shared/icons'
+import { Arrow, Back } from '@/components/shared/icons'
 import { Loading } from '@/components/shared/Loading'
 import { NotFound } from '@/components/shared/NotFound'
 import { Toggle } from '@/components/shared/Toggle'
@@ -32,27 +37,38 @@ export function StoryPage() {
 }
 
 export function NewStoryPage() {
-  return <Page />
+  const [params] = useSearchParams()
+  return <Page framework={params.get('framework') ?? undefined} />
 }
 
 /** One page to read a story and write it. What changes is saved with the button, except how ready it is, which saves at once. */
-function Page({ story, reload }: { story?: Story; reload?: () => void }) {
+function Page({ story, reload, framework: picked }: { story?: Story; reload?: () => void; framework?: string }) {
   const navigate = useNavigate()
   const { state } = useLocation()
   const library: string = state?.library ?? '/'
   const { team, firstName } = useAuth()
   const { createStory, updateStory, removeStory } = useStories()
-  const { draft, set, changed, fromHs, markSaved } = useStoryDraft(story)
+  const { draft, set, changed, markSaved } = useStoryDraft(story, picked)
+  const { frameworks, loading: findingFrameworks } = useFrameworks()
+  const coach = useCoach(story?.id)
   const recorder = useAudioRecorder()
   const [oldAudioUrl, setOldAudioUrl] = useState<string | null>(null)
   const [keepOldAudio, setKeepOldAudio] = useState(true)
-  const [panel, setPanel] = useState<'7h' | 'date' | 'delete' | null>(null)
+  const [panel, setPanel] = useState<'framework' | 'coach' | 'date' | 'delete' | null>(null)
+  const [part, setPart] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState('')
 
   useEffect(() => {
     if (story?.audioPath) getAudioUrl(story.audioPath).then(setOldAudioUrl)
   }, [story?.audioPath])
+
+  // One that was taken out since falls back to the 7H
+  const framework = frameworks.find((f) => f.id === draft.framework) ?? frameworks[0]
+  const answers = answersFor(draft, framework)
+  /** What's under each part put together, for a new story where only those were written */
+  const fromParts = framework.kind === 'tips' ? '' : framework.parts.filter((p) => answers[p.key]?.trim()).map((p) => `${p.name}: ${answers[p.key]}`).join('\n\n')
+  const write = (key?: string) => { setPart(key ?? null); setPanel('framework') }
 
   const audioChanged = !!recorder.audioBlob || !keepOldAudio
   const unsaved = changed || audioChanged || recorder.isRecording
@@ -70,7 +86,7 @@ function Page({ story, reload }: { story?: Story; reload?: () => void }) {
     const input: StoryInput = {
       ...draft,
       title: draft.title.trim() || 'Untitled Story',
-      fullStoryCopy: draft.fullStoryCopy || (story ? '' : fromHs),
+      fullStoryCopy: draft.fullStoryCopy || (story ? '' : fromParts),
       audioBlob: recorder.audioBlob ?? undefined,
     }
     setProblem('')
@@ -133,7 +149,6 @@ function Page({ story, reload }: { story?: Story; reload?: () => void }) {
   const length = tellingTime(draft.fullStoryCopy)
   // A new recording first, or the one that was there
   const playing = recorder.audioUrl || (keepOldAudio ? oldAudioUrl : null)
-  const lead = writtenHs(draft, LEAD_H_ITEMS)
   const more = writtenHs(draft, MORE_H_ITEMS)
   const means = draft.dateMeans === 'written' ? 'Written' : 'Happened'
   const recordButton = { isRecording: recorder.isRecording, blocked: recorder.blocked, onStart: recorder.startRecording, onStop: recorder.stopRecording }
@@ -175,7 +190,7 @@ function Page({ story, reload }: { story?: Story; reload?: () => void }) {
           <div className="my-8 h-px bg-rule" />
           <Grow
             aria-label="Your story"
-            placeholder={fromHs && !story ? "Write it out, or leave this empty and your H's go in here together." : 'Tell it however it comes out.'}
+            placeholder={fromParts && !story ? "Write it out, or leave this empty and what you wrote in the framework goes in here together." : 'Tell it however it comes out.'}
             value={draft.fullStoryCopy}
             onChange={(e) => set({ fullStoryCopy: e.target.value })}
             className="page-field min-h-[40vh] text-[19px] leading-[1.75] md:text-[21px]"
@@ -183,9 +198,16 @@ function Page({ story, reload }: { story?: Story; reload?: () => void }) {
         </main>
 
         <aside aria-label="About this story" className="flex flex-col gap-4 px-5 pb-10 font-sans text-[12px] text-graphite sm:px-10 lg:pl-0 lg:pt-[72px]">
-          <button type="button" onClick={() => setPanel('7h')} className="flex min-h-12 w-full items-center gap-2.5 rounded-full bg-mist px-5 text-left text-[14px] text-ink">
-            <Heart />Your 7H Heart Story<span className="ml-auto text-[12px] text-graphite">{lead} of 7{more > 0 && ` + ${more}`}</span>
-          </button>
+          {!findingFrameworks && (
+            <FrameworkCard frameworks={frameworks} framework={framework} answers={answers} more={framework.id === SEVEN_H ? more : 0} onPick={(id) => set({ framework: id })} onAnswer={(key, value) => set(answerPart(draft, framework, key, value))} onOpen={write}>
+              {coach.on && (
+                <>
+                  <button type="button" disabled={!story} onClick={() => setPanel('coach')} className="mt-4 flex min-h-11 w-full items-center justify-between gap-3 rounded-button border border-button px-4 text-left text-[14px] disabled:border-graphite/40 disabled:text-graphite">Ask Lorna, your coach<Arrow /></button>
+                  {!story && <p className="mt-2 text-graphite">Save this story first, then Lorna can read it.</p>}
+                </>
+              )}
+            </FrameworkCard>
+          )}
 
           <Card title="Say it">
             <RecordButton {...recordButton} />
@@ -225,7 +247,8 @@ function Page({ story, reload }: { story?: Story; reload?: () => void }) {
         </aside>
       </div>
 
-      {panel === '7h' && <HPanel draft={draft} onChange={(key, value) => set({ [key]: value })} onClose={() => setPanel(null)} />}
+      {panel === 'framework' && <FrameworkPanel framework={framework} answers={answers} start={part} draft={draft} onAnswer={(key, value) => set(answerPart(draft, framework, key, value))} onMoreH={(key, value) => set({ [key]: value })} onClose={() => setPanel(null)} />}
+      {panel === 'coach' && <CoachPanel frameworks={frameworks} framework={framework} replies={coach.replies} onAsk={(asked) => coach.ask(draft, framework, answers, asked)} onWrite={write} onClose={() => setPanel(null)} />}
       {panel === 'date' && <DatePanel start={draft} onPick={set} onClose={() => setPanel(null)} />}
       {panel === 'delete' && (
         <Dialog title="Delete this story?" onClose={() => setPanel(null)}>

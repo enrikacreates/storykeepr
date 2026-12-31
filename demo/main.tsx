@@ -3,14 +3,14 @@ import { createRoot } from 'react-dom/client'
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
 import './style.css'
 import { Screens } from '../src/App'
-import { restore, rows } from './supabase'
+import { others, restore, rows } from './supabase'
 
 interface Hot {
   snapshot: (take: () => unknown) => void
   ready?: (start: (data?: Saved) => void) => void
   data?: Saved
 }
-interface Saved { rows?: typeof rows; path?: string }
+interface Saved { rows?: typeof rows; others?: typeof others; path?: string }
 const hot = (window as { claude?: { hot?: Hot } }).claude?.hot
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -18,14 +18,14 @@ function Remember() {
   const { pathname, search } = useLocation()
   useEffect(() => {
     // A newer version of this page reloads it. This brings the stories back.
-    hot?.snapshot(() => ({ rows, path: pathname + search }))
+    hot?.snapshot(() => ({ rows, others, path: pathname + search }))
     window.scrollTo(0, 0)
   }, [pathname, search])
   return null
 }
 
 function start(saved?: Saved) {
-  if (saved?.rows) restore(saved.rows)
+  if (saved?.rows) restore(saved.rows, saved.others)
   const page = (
     <>
       <Remember />

@@ -32,3 +32,9 @@ export const Heart = () => (
 export const Close = ({ size = 18 }: { size?: number }) => (
   <svg {...line} width={size} height={size} viewBox="0 0 12 12" strokeWidth={size > 12 ? 0.9 : 1.6} className="shrink-0"><path d="M1.500 1.500l9 9M10.500 1.500l-9 9" /></svg>
 )
+export const Check = () => (
+  <svg {...line} width="10" height="8" viewBox="0 0 10 8" strokeWidth="1.6" className="shrink-0"><path d="M1 4.200l2.600 2.600L9 1.200" /></svg>
+)
+export const Plus = () => (
+  <svg {...line} width="14" height="14" viewBox="0 0 14 14" strokeWidth="1.4" className="shrink-0"><path d="M7 1v12M1 7h12" /></svg>
+)

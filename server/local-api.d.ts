@@ -1,2 +1,3 @@
 import type { Plugin } from 'vite'
-export function localApi(env: Record<string, string>): Plugin
+interface More { routes?: Record<string, () => Promise<{ default: unknown }>>; settings?: string[] }
+export function localApi(env: Record<string, string>, more?: More): Plugin

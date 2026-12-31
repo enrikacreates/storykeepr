@@ -4,7 +4,7 @@ const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOStri
 const story = (id: string, days: number, more: object) => ({
   id, team_id: TEAM, short_description: '', full_story_copy: '', hope: '', hangup: '', handle: '', heart: '', hindsight: '',
   hook: null, humor: null, humility: null, hidden_heroes: null, humdrum: null, headspace: null, happenstance: null, human_nature: null,
-  audio_path: null, tags: [], mood: null, date: null, date_precision: 'day', date_means: 'happened', status: 'raw',
+  audio_path: null, tags: [], mood: null, date: null, date_precision: 'day', date_means: 'happened', status: 'raw', framework: '7h', framework_notes: {},
   created_at: ago(days), updated_at: ago(days), ...more,
 })
 
@@ -19,11 +19,13 @@ export const SAMPLES = [
     short_description: 'The bakery box opens, and it says Happy Retirement, Phil.',
     full_story_copy: "I had one job for the party, and it was the cake.\n\nI ordered it a week early. I called twice. I drove it across town at twenty miles an hour with one hand on the box, like it was asleep.\n\nThen everybody gathered, somebody dimmed the lights, and I lifted the lid. In beautiful blue letters it said Happy Retirement, Phil.\n\nNobody in the room was named Phil. Nobody in the room was retiring. My niece was turning nine.\n\nI wanted to put the lid back on and start the day over. Then my niece leaned in, read it out loud, and said, \"Well, I have worked very hard.\"\n\nWe sang to Phil. She blew out the candles for him. And every year since, somebody in that kitchen lifts a glass to Phil and hopes he's enjoying the time off.",
     hook: 'Nobody in the room was named Phil.', hope: 'To get one thing exactly right.', happenstance: "The box had somebody else's name on it.", hangup: 'I wanted to put the lid back on.', heart: 'The mistake is the part we kept.', humor: 'Well, I have worked very hard.',
+    framework: 'storyworthy', framework_notes: { storyworthy: { opposite: 'yes', stakes: 'yes', plan: 'yes', slow: 'yes' } },
   }),
   story('bus14', 9, {
     title: 'Bus 14 in the rain', short_description: 'I asked the wrong driver the right question.', date: '2023-03-08', date_means: 'written', tags: ['asking for help'], status: 'polishing',
     full_story_copy: "I had been in the city for three days and I was too proud to say I was lost.\n\nBus 14 came. I got on because it was dry. I sat behind the driver and watched the streets get less and less familiar, and I said nothing. Twenty minutes. Forty. People got off with their groceries until it was only me.\n\nAt the last stop he turned off the engine, looked in the mirror and said, \"Where were you trying to go?\"\n\nI told him. He laughed, not at me. He said it was four blocks from where I got on.\n\nThen he poured me half his coffee and drove me back.",
     humdrum: 'Three days in a new city.', hope: 'To look like I knew where I was going.', hangup: 'I was too proud to say I was lost.',
+    framework: '5c', framework_notes: { '5c': { context: 'Three days in a new city, and too proud to say I was lost.', catalyst: 'Bus 14 came, and I got on because it was dry.', complication: 'The streets got less familiar, and I said nothing.' } },
   }),
   story('ladder', 9, {
     title: 'The ladder I borrowed for a year', short_description: "It started at the neighbor's door.", date: '2021-05-01', date_precision: 'month', date_means: 'written', tags: ['asking for help', 'neighbors'], status: 'ready',

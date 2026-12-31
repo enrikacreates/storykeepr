@@ -1,5 +1,19 @@
 # StoryKeepr: the story
 
+## 2026-12-31: A shelf of frameworks, and a coach
+
+**What happened.** StoryKeepr has a Frameworks page. Pick one for a story and it stays beside the writing. Lorna, the story coach, reads that story with that framework and asks two or three questions.
+
+**Why.** Enrika's words: "I want a place to add and access frameworks", that "should show the user the framework when selected and also be able to have the coach use for that specific piece".
+
+**The turns.**
+- It started as three: Enrika's own 7H, Bernadette Jiwa's 5 C's and tips after Matthew Dicks's Storyworthy. Then photos of books started arriving ("I have alot of story books (these are just some)"), and by the end there were ten. Anybody can add their own.
+- Two kinds turned out to be enough: steps you write under, and tips you check off once the story is down.
+- Everybody's thinking is credited and put in our own words. A framework is a gift from whoever made it.
+- Lorna asks and never writes, not even one line when asked to. The writing belongs to the teller.
+
+**What we learned.** A coach is only as good as the lens you hand them. The same story gets different questions through the 5 C's than through the 7H, so let the teller pick the lens. That works for any app with a coach in it.
+
 ## 2026-12-31: Delivery's clothes, softened
 
 **What happened.** StoryKeepr has its new look, in the test version. Reading a story and writing it are now one page, with the 7H in a panel beside it.

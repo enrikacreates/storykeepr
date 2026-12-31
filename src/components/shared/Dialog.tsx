@@ -16,6 +16,8 @@ export function Dialog({ title, onClose, side, children }: DialogProps) {
   useEffect(() => {
     const el = ref.current!
     if (!el.open) el.showModal()
+    // Nothing inside can take the keyboard until it's open, so a field that wants it says so
+    el.querySelector<HTMLElement>('[data-first]')?.focus()
     document.documentElement.style.overflow = 'hidden'
     return () => {
       document.documentElement.style.overflow = ''

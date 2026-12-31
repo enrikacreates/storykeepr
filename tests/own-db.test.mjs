@@ -80,9 +80,10 @@ test('the library update keeps every story as it was, and can run twice', async 
   const after = (await raw.query('select * from storykeepr.stories order by id')).rows
   assert.equal(after.length, 3)
   after.forEach((row, i) => {
-    const { date_precision, date_means, status, happenstance, human_nature, ...rest } = row
+    const { date_precision, date_means, status, happenstance, human_nature, framework, framework_notes, ...rest } = row
     assert.deepEqual(rest, before[i])
     assert.deepEqual([date_precision, date_means, status, happenstance, human_nature], ['day', 'happened', 'raw', null, null])
+    assert.deepEqual([framework, framework_notes], ['7h', {}])
   })
 })
 
@@ -108,6 +109,7 @@ test('a guided story, with every H, saves and reads back', async () => {
   const fields = {
     id: id(110), teamId: annTeam, title: "The porch's light", date: '2026-12-30', datePrecision: 'day', dateMeans: 'written', status: 'polishing', shortDescription: 's', fullStoryCopy: 'one\ntwo', hope: 'a', hangup: 'b', handle: 'c', heart: 'd', hindsight: 'e',
     happenstance: 'l', humanNature: 'm', hook: 'f', humor: 'g', humility: 'h', hiddenHeroes: 'i', humdrum: 'j', headspace: 'k', tags: ['x', 'y, z'], mood: 'warm', audioPath: 'p.webm',
+    framework: '5c', frameworkNotes: { '5c': { context: 'It’s “late”' } },
   }
   const { data, error } = await db.from('stories').insert(storyToRow(fields)).select().single()
   assert.equal(error, null)

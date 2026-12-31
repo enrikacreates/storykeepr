@@ -5,6 +5,9 @@ import { LoginPage } from '@/pages/LoginPage'
 import { LibraryPage } from '@/pages/LibraryPage'
 import { NewStoryPage, StoryPage } from '@/pages/StoryPage'
 import { StoryDatePage } from '@/pages/StoryDatePage'
+import { EditFrameworkPage, NewFrameworkPage } from '@/pages/FrameworkEditPage'
+import { FrameworkPage } from '@/pages/FrameworkPage'
+import { FrameworksPage } from '@/pages/FrameworksPage'
 
 function LoginRoute() {
   const { user, loading } = useAuth()
@@ -25,6 +28,10 @@ export function Screens() {
           <Route path="/story/:id" element={<StoryPage />} />
           <Route path="/story/:id/edit" element={<Navigate to=".." relative="path" replace />} />
           <Route path="/story/:id/date" element={<StoryDatePage />} />
+          <Route path="/frameworks" element={<FrameworksPage />} />
+          <Route path="/frameworks/new" element={<NewFrameworkPage />} />
+          <Route path="/frameworks/:id" element={<FrameworkPage />} />
+          <Route path="/frameworks/:id/edit" element={<EditFrameworkPage />} />
         </Route>
       </Routes>
     </AuthProvider>

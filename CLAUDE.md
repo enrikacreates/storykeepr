@@ -2,7 +2,7 @@
 
 ## What This App Is
 
-**StoryKeepr** is the home for Enrika's stories, and only stories. They're written and polished here, and kept ready for a story moment. It leads with Enrika's published 7H Heart Story (hook, humdrum habit, hope, happenstance, hangup, human nature and happening, heart of the matter). The other H's stay in a fold.
+**StoryKeepr** is the home for Enrika's stories, and only stories. They're written and polished here, and kept ready for a story moment. It leads with Enrika's published 7H Heart Story (hook, humdrum habit, hope, happenstance, hangup, human nature and happening, heart of the matter). The other H's stay in a fold. Any story can use another framework instead, and Lorna, the story coach, reads it with whichever one is picked.
 
 **Domain:** storykeepr.app
 **Brand:** Part of Small Gorilla Creative app suite
@@ -28,9 +28,9 @@
 - Sign-in, `teams`, `team_members` and audio files stay on the shared Supabase project: use `supabase` for those
 - `src/lib/ownDb.ts` sends a description of the query and `server/own-db.js` turns it into SQL. It covers the calls this app makes: add one when it's needed
 - The database decides who sees what. Each request runs as `app_user` with the person's id attached. Never read someone's stories outside `asPerson`
-- `database/schema.sql`, then `database/story-library.sql`, are the whole structure, safe to run again with `node scripts/own-db/build.mjs`. A new table needs its row rule there AND its name in `api/db.js`
+- `database/schema.sql`, then `story-library.sql`, then `frameworks.sql`, are the whole structure, safe to run again with `node scripts/own-db/build.mjs`. A new table needs its row rule there AND its name in `api/db.js`
 - `npm run dev` serves `/api/db` too, with `DATABASE_URL` in `.env.local`
-- `npm test` needs `DATABASE_URL` pointing at a throwaway database on localhost
+- `npm test` needs `DATABASE_URL` pointing at a throwaway database on localhost. It never calls Claude
 - `server/`, `scripts/own-db/` and `src/lib/ownDb.ts` are shared word for word with Crushit. Fix them together
 
 ### Key Files
@@ -44,6 +44,19 @@
 
 ### Hooks Pattern
 Each feature has a hook: `useStories`, `useStoryDraft`, `useAudioRecorder`. Hooks use `useState` + `useCallback` + fetch-on-mount. No TanStack Query or Zustand.
+
+### Frameworks
+- The ones that come with the app are in `src/lib/frameworks.ts`. The ones people add are rows in `frameworks`. `useFrameworks` gives both
+- Everyone's but Enrika's 7H is somebody else's thinking: credit them, and use our own words. This repository is public
+- A framework is `steps` to write under or `tips` to check. A part's `key` never changes, so renaming one keeps what's under it
+- `stories.framework` is the one picked. The 7H's answers are columns; every other framework's are in `stories.framework_notes`, by framework and part, so switching never loses any. A framework that was deleted falls back to the 7H
+
+### Lorna, the story coach
+- `api/coach.js` and `server/coach.js`. Lorna asks and never writes the story: that's Enrika's rule, and it's in the prompt
+- Off unless `ANTHROPIC_API_KEY` and `COACH_TEAM_ID` are both set, and then the app shows no trace of it. Anyone can make an account, so `COACH_TEAM_ID` says whose stories get coached
+- `COACH_MONTHLY_ASKS` (100) is counted in `coach_months` before Claude is called. Only the server can touch that table
+- Model `claude-opus-5-6`, which needs 30-day data retention. Asks go through structured output, and an answer that isn't whole is never shown
+- Every ask sends that story to Claude. Never log a story, an ask or an answer
 
 ### When a story is from
 - `date` is the story's own date. `created_at` is the day it was added. Never use one for the other
@@ -80,7 +93,10 @@ All tables in the `storykeepr` schema of StoryKeepr's own database (`database/sc
 
 | Table | Purpose |
 |-------|---------|
-| `stories` | Main story data — every H, the date and what's known of it, status, audio_path, tags (text[]), mood |
+| `stories` | Main story data — every H, the date and what's known of it, status, the framework picked and what's under its parts, audio_path, tags (text[]), mood |
+| `frameworks` | Frameworks people added: name, credit, about, kind, parts (jsonb) |
+| `coach_replies` | What Lorna said about a story. Goes when the story goes |
+| `coach_months` | How many asks each month, server only |
 
 Tags are stored as a `text[]` array column on stories (not a separate table).
 
@@ -94,8 +110,11 @@ RLS: `storykeepr.user_team_ids()` (SECURITY DEFINER) for team-scoped access.
 |------|------|---------|
 | `/` | LibraryPage | Every story by date or by readiness, with search and filters. What's picked is in the address |
 | `/new` | NewStoryPage | The story page, empty |
-| `/story/:id` | StoryPage | Read and write in one place, with the 7H in a panel beside it |
+| `/story/:id` | StoryPage | Read and write in one place, with the framework picked beside it |
 | `/story/:id/date` | StoryDatePage | "When is this story from?" |
+| `/frameworks` | FrameworksPage | Every framework |
+| `/frameworks/:id` | FrameworkPage | One, laid out to read. `/new?framework=ID` begins a story with it |
+| `/frameworks/new`, `/frameworks/:id/edit` | FrameworkEditPage | Add one (`?from=ID` starts from a copy) or change your own |
 | `/login` | LoginPage | Auth (sign in/up) |
 
 ---
@@ -106,6 +125,9 @@ RLS: `storykeepr.user_team_ids()` (SECURITY DEFINER) for team-scoped access.
 VITE_SUPABASE_URL=https://bmwpqxsdarevgaznslcz.supabase.co
 VITE_SUPABASE_ANON_KEY=<anon-key>
 DATABASE_URL=<StoryKeepr's own Neon database, server only>
+ANTHROPIC_API_KEY=<Lorna's key, server only>
+COACH_TEAM_ID=<the team Lorna coaches>
+COACH_MONTHLY_ASKS=<optional, 100 without it>
 ```
 
 ---
@@ -139,7 +161,7 @@ The database goes first, then the app: `node scripts/own-db/build.mjs` with the 
 
 ## Future
 
-- "Keep this story" in Daily Story, then Lorna (story coach), who asks and never writes the story
+- "Keep this story" in Daily Story
 - Audio transcription via Whisper/Web Speech API
 - Export as JSON for cross-app portability (WorkshopBlocks, talks, content)
 

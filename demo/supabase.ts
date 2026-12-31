@@ -4,16 +4,19 @@
  * with the same date rules as database/story-library.sql.
  */
 import { createDb } from '../src/lib/ownDb'
+import { sampleReply } from './coach'
 import { SAMPLES, TEAM } from './stories'
 
 type Row = Record<string, unknown>
 export let rows: Row[] = SAMPLES
-export function restore(saved: Row[]) { rows = saved }
+/** Added frameworks and the coach's replies */
+export let others: Record<string, Row[]> = { frameworks: [], coach_replies: [] }
+export function restore(saved: Row[], more?: typeof others) { rows = saved; if (more) others = more }
 
 const BLANK: Row = {
   short_description: '', full_story_copy: '', hope: '', hangup: '', handle: '', heart: '', hindsight: '', hook: null, humor: null, humility: null,
   hidden_heroes: null, humdrum: null, headspace: null, happenstance: null, human_nature: null, audio_path: null, tags: [], mood: null,
-  date_precision: 'day', date_means: 'happened', status: 'raw',
+  date_precision: 'day', date_means: 'happened', status: 'raw', framework: '7h', framework_notes: {},
 }
 const fits = (r: Row) => {
   const date = r.date as string | null
@@ -21,9 +24,22 @@ const fits = (r: Row) => {
   return !!date && (r.date_precision === 'day' || date.endsWith(r.date_precision === 'month' ? '-01' : '-01-01'))
 }
 
-interface Asked { action: string; filters: [string, string, unknown][]; values?: Row }
-function answer({ action, filters, values }: Asked): { data: Row[] } | { error: { code: string; message: string } } {
-  const picked = rows.filter((r) => filters.every(([, col, v]) => r[col] === v))
+interface Asked { table: string; action: string; filters: [string, string, unknown][]; values?: Row }
+const matching = (list: Row[], filters: Asked['filters']) => list.filter((r) => filters.every(([, col, v]) => r[col] === v))
+function answerOther({ table, action, filters, values }: Asked): { data: Row[] } {
+  const at = new Date().toISOString()
+  const list = others[table]
+  let picked = matching(list, filters)
+  if (action === 'insert') { picked = [{ id: crypto.randomUUID(), created_at: at, ...values }]; others[table] = [...list, ...picked] }
+  if (action === 'update') { const was = picked; picked = was.map((r) => ({ ...r, ...values })); others[table] = list.map((r) => picked[was.indexOf(r)] ?? r) }
+  if (action === 'delete') others[table] = list.filter((r) => !picked.includes(r))
+  if (table === 'coach_replies') picked = [...picked].reverse()
+  return { data: picked }
+}
+function answer(asked: Asked): { data: Row[] } | { error: { code: string; message: string } } {
+  if (asked.table !== 'stories') return answerOther(asked)
+  const { action, filters, values } = asked
+  const picked = matching(rows, filters)
   const at = new Date().toISOString()
   if (action === 'insert') picked.splice(0, Infinity, { ...BLANK, created_at: at, updated_at: at, ...values })
   if (action === 'update') picked.forEach((r, i) => { picked[i] = { ...r, ...values, updated_at: at } })
@@ -35,11 +51,19 @@ function answer({ action, filters, values }: Asked): { data: Row[] } | { error: 
   return { data: picked }
 }
 
+const json = (value: object, status = 200) => new Response(JSON.stringify(value), { status })
 const realFetch = window.fetch.bind(window)
 window.fetch = async (input, init) => {
+  if (input === '/api/coach') {
+    if (init?.method === 'GET') return json({ on: true })
+    const ask = JSON.parse(String(init?.body))
+    await new Promise((r) => setTimeout(r, 1200))
+    const { data } = answerOther({ table: 'coach_replies', action: 'insert', filters: [], values: { story_id: ask.storyId, framework: ask.framework.id, asked: ask.asked.trim(), reply: sampleReply(ask) } })
+    return json({ data: data[0] })
+  }
   if (input !== '/api/db') return realFetch(input, init)
   const out = answer(JSON.parse(String(init?.body)))
-  return new Response(JSON.stringify(out), { status: 'error' in out ? 400 : 200 })
+  return json(out, 'error' in out ? 400 : 200)
 }
 
 export const storyDb = createDb('/api/db', async () => 'test')
