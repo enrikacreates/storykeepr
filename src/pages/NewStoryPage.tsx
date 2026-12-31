@@ -4,25 +4,29 @@ import { Sparkles, PenLine } from 'lucide-react'
 import { useStories } from '@/hooks/useStories'
 import { GuidedFlow } from '@/components/story/GuidedFlow'
 import { FreeformEditor } from '@/components/story/FreeformEditor'
+import { NotSaved } from '@/components/story/NotSaved'
 
 type Mode = 'pick' | 'guided' | 'freeform'
 
 export function NewStoryPage() {
   const [mode, setMode] = useState<Mode>('pick')
+  const [notSaved, setNotSaved] = useState(false)
   const { createStory } = useStories()
   const navigate = useNavigate()
 
   const handleSave = async (data: Parameters<typeof createStory>[0]) => {
-    const story = await createStory(data)
+    setNotSaved(false)
+    const story = await createStory(data).catch(() => null)
     if (story) navigate(`/story/${story.id}`)
+    else setNotSaved(true)
   }
 
   if (mode === 'guided') {
-    return <GuidedFlow onSave={handleSave} />
+    return <><GuidedFlow onSave={handleSave} />{notSaved && <NotSaved />}</>
   }
 
   if (mode === 'freeform') {
-    return <FreeformEditor onSave={handleSave} onBack={() => setMode('pick')} />
+    return <><FreeformEditor onSave={handleSave} onBack={() => setMode('pick')} />{notSaved && <NotSaved />}</>
   }
 
   return (

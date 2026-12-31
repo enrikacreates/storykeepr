@@ -1,3 +1,6 @@
+-- OLD HOME. This ran in the shared Supabase project. The structure in use is
+-- database/schema.sql. The audio bucket at the end of this file is still in use.
+--
 -- ============================================================
 -- STORYKEEPR — Supabase Schema Migration
 -- Shared project: bmwpqxsdarevgaznslcz

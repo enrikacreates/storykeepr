@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
 import { useStory, useStories } from '@/hooks/useStories'
+import { NotSaved } from '@/components/story/NotSaved'
 import { getAudioUrl } from '@/lib/storage'
 import { CORE_H_ITEMS, BONUS_H_ITEMS } from '@/lib/constants'
 import { StepCard } from '@/components/story/StepCard'
@@ -12,6 +13,7 @@ import { useAudioRecorder } from '@/hooks/useAudioRecorder'
 export function EditStoryPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const [notSaved, setNotSaved] = useState(false)
   const { story, loading } = useStory(id)
   const { updateStory } = useStories()
 
@@ -82,28 +84,34 @@ export function EditStoryPage() {
   }
 
   const handleSave = async () => {
-    await updateStory(story.id, {
-      title: title || 'Untitled Story',
-      date,
-      shortDescription,
-      fullStoryCopy,
-      hope: values.hope,
-      hangup: values.hangup,
-      handle: values.handle,
-      heart: values.heart,
-      hindsight: values.hindsight,
-      hook: values.hook || undefined,
-      humor: values.humor || undefined,
-      humility: values.humility || undefined,
-      hiddenHeroes: values.hiddenHeroes || undefined,
-      humdrum: values.humdrum || undefined,
-      headspace: values.headspace || undefined,
-      audioPath: keepExistingAudio ? story.audioPath : undefined,
-      audioBlob: audioBlob ?? undefined,
-      tags,
-      mood: mood || undefined,
-    })
-    navigate(`/story/${story.id}`)
+    setNotSaved(false)
+    try {
+      await updateStory(story.id, {
+        title: title || 'Untitled Story',
+        date,
+        shortDescription,
+        fullStoryCopy,
+        hope: values.hope,
+        hangup: values.hangup,
+        handle: values.handle,
+        heart: values.heart,
+        hindsight: values.hindsight,
+        hook: values.hook || undefined,
+        humor: values.humor || undefined,
+        humility: values.humility || undefined,
+        hiddenHeroes: values.hiddenHeroes || undefined,
+        humdrum: values.humdrum || undefined,
+        headspace: values.headspace || undefined,
+        audioPath: keepExistingAudio ? story.audioPath : undefined,
+        audioBlob: audioBlob ?? undefined,
+        tags,
+        mood: mood || undefined,
+      })
+      navigate(`/story/${story.id}`)
+    } catch (e) {
+      console.error('updateStory failed:', e)
+      setNotSaved(true)
+    }
   }
 
   // Show new recording if exists, otherwise show existing
@@ -261,6 +269,7 @@ export function EditStoryPage() {
       >
         Save Changes
       </button>
+      {notSaved && <NotSaved />}
     </div>
   )
 }

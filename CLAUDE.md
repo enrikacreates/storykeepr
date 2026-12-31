@@ -14,7 +14,8 @@
 - **Frontend:** React 19 + Vite 8 + TypeScript 5.9
 - **Styling:** Tailwind CSS v4 with CreamyDesign tokens
 - **Routing:** React Router v7
-- **Backend:** Supabase (shared project `bmwpqxsdarevgaznslcz`, schema `storykeepr`)
+- **Database:** StoryKeepr's own Neon database, reached through `api/db.js`
+- **Sign-in, teams and recordings:** Supabase (shared project `bmwpqxsdarevgaznslcz`)
 - **Audio:** MediaRecorder API (browser-native) + Supabase Storage
 - **Icons:** lucide-react
 - **Deploy:** Vercel
@@ -23,14 +24,18 @@
 
 ## Architecture
 
-### Schema Isolation
-- App data lives in `storykeepr` Postgres schema
-- Auth uses shared `auth.users` + `public.teams` + `public.team_members`
-- `storyDb.from('table')` queries the storykeepr schema
-- `supabase.from('table')` queries the public schema (teams, auth)
+### The database
+- Stories live in StoryKeepr's OWN Neon database: `storyDb.from('stories')`, through `/api/db`
+- Sign-in, `teams`, `team_members` and audio files stay on the shared Supabase project: use `supabase` for those
+- `src/lib/ownDb.ts` sends a description of the query and `server/own-db.js` turns it into SQL. It covers the calls this app makes: add one when it's needed
+- The database decides who sees what. Each request runs as `app_user` with the person's id attached. Never read someone's stories outside `asPerson`
+- `database/schema.sql` is the whole structure, safe to run again with `node scripts/own-db/build.mjs`. A new table needs its row rule there AND its name in `api/db.js`
+- `npm run dev` serves `/api/db` too, with `DATABASE_URL` in `.env.local`
+- `npm test` needs `DATABASE_URL` pointing at a throwaway database on localhost
+- `server/`, `scripts/own-db/` and `src/lib/ownDb.ts` are shared word for word with Crushit. Fix them together
 
 ### Key Files
-- `src/lib/supabase.ts` — Supabase client + `storyDb` helper
+- `src/lib/supabase.ts` — Supabase client (sign-in) + `storyDb` (stories)
 - `src/lib/auth.tsx` — AuthProvider with team fetching
 - `src/lib/storage.ts` — Audio upload/download to Supabase Storage
 - `src/lib/types.ts` — All TypeScript interfaces + row mapping functions
@@ -69,7 +74,7 @@ Uses **CreamyDesign** with these specifics:
 
 ## Database Schema
 
-All tables in `storykeepr` schema. Team-scoped via `team_id` + RLS.
+All tables in the `storykeepr` schema of StoryKeepr's own database (`database/schema.sql`). Team-scoped via `team_id` + row rules.
 
 | Table | Purpose |
 |-------|---------|
@@ -98,6 +103,7 @@ RLS: `storykeepr.user_team_ids()` (SECURITY DEFINER) for team-scoped access.
 ```
 VITE_SUPABASE_URL=https://bmwpqxsdarevgaznslcz.supabase.co
 VITE_SUPABASE_ANON_KEY=<anon-key>
+DATABASE_URL=<StoryKeepr's own Neon database, server only>
 ```
 
 ---

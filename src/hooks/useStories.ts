@@ -14,11 +14,17 @@ export function useStories() {
   const refresh = useCallback(async () => {
     if (!team) return
     setLoading(true)
-    const { data } = await storyDb
+    const { data, error } = await storyDb
       .from('stories')
       .select('*')
       .eq('team_id', team.id)
       .order('date', { ascending: false })
+
+    if (error) {
+      console.error('Could not load stories:', error.message)
+      setLoading(false)
+      return
+    }
 
     const mapped = (data || []).map(rowToStory)
     setStories(mapped)
@@ -43,7 +49,11 @@ export function useStories() {
   ) => {
     if (!team) return null
     const { audioBlob, ...fields } = data
-    const row = storyToRow({ ...fields, teamId: team.id })
+    // The recording goes up first, under an id picked here. If it fails,
+    // nothing is half-saved and trying again can't make a second story.
+    const id = crypto.randomUUID()
+    const audioPath = audioBlob ? await uploadAudio(audioBlob, team.id, id) : undefined
+    const row = storyToRow({ ...fields, id, audioPath, teamId: team.id })
 
     const { data: inserted, error } = await storyDb
       .from('stories')
@@ -53,15 +63,6 @@ export function useStories() {
 
     if (error || !inserted) return null
 
-    // Upload audio if provided
-    if (audioBlob) {
-      const path = await uploadAudio(audioBlob, team.id, inserted.id)
-      await storyDb
-        .from('stories')
-        .update({ audio_path: path })
-        .eq('id', inserted.id)
-    }
-
     await refresh()
     return rowToStory(inserted)
   }, [team, refresh])
@@ -70,7 +71,7 @@ export function useStories() {
     id: string,
     data: Partial<Story> & { audioBlob?: Blob }
   ) => {
-    if (!team) return
+    if (!team) throw new Error('Your account is still loading')
     const { audioBlob, ...fields } = data
     const row = storyToRow({ ...fields, teamId: team.id })
 
@@ -80,10 +81,14 @@ export function useStories() {
       Object.assign(row, { audio_path: path })
     }
 
-    await storyDb
+    const { data: saved, error } = await storyDb
       .from('stories')
       .update(row)
       .eq('id', id)
+      .select('id')
+    // The page leaves the editor once this returns, so a save that didn't
+    // happen has to stop it, or the words are gone.
+    if (error || !saved?.length) throw new Error(error?.message ?? 'Not saved')
 
     await refresh()
   }, [team, refresh])
