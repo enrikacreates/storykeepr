@@ -1,47 +1,56 @@
-export interface Story {
+import type { StoryDate } from './storyDate'
+
+export type StoryStatus = 'raw' | 'polishing' | 'ready'
+
+export interface Story extends StoryDate {
   id: string
   teamId: string
   title: string
-  date: string // ISO date (when it happened)
   shortDescription: string
   fullStoryCopy: string
 
-  // Core 5H's
-  hope: string
-  hangup: string
-  handle: string
-  heart: string
-  hindsight: string
-
-  // Bonus H's (optional)
+  // The 7H Heart Story, in order
   hook?: string
+  humdrum?: string
+  hope: string
+  happenstance?: string
+  hangup: string
+  humanNature?: string
+  heart: string
+
+  // More H's
+  handle: string
+  hindsight: string
   humor?: string
   humility?: string
   hiddenHeroes?: string
-  humdrum?: string
   headspace?: string
 
   // Media
   audioPath?: string
 
   // Metadata
+  status: StoryStatus
   tags: string[]
   mood?: string
   createdAt: string // ISO datetime
   updatedAt: string // ISO datetime
 }
 
-export type CoreH = 'hope' | 'hangup' | 'handle' | 'heart' | 'hindsight'
-export type BonusH = 'hook' | 'humor' | 'humility' | 'hiddenHeroes' | 'humdrum' | 'headspace'
-export type AllH = CoreH | BonusH
+export type LeadH = 'hook' | 'humdrum' | 'hope' | 'happenstance' | 'hangup' | 'humanNature' | 'heart'
+export type MoreH = 'handle' | 'hindsight' | 'humor' | 'humility' | 'hiddenHeroes' | 'headspace'
+export type AllH = LeadH | MoreH
 
 export interface HFrameworkItem {
   key: AllH
   label: string
   prompt: string
   surface: string // Tailwind class
-  isBonus: boolean
+  optional?: boolean
 }
+
+/** What an editor hands over to be saved. */
+export type StoryInput = Omit<Story, 'id' | 'teamId' | 'createdAt' | 'updatedAt'> & { audioBlob?: Blob }
 
 export interface Team {
   id: string
@@ -63,7 +72,9 @@ export function rowToStory(row: Record<string, unknown>): Story {
     id: row.id as string,
     teamId: row.team_id as string,
     title: row.title as string,
-    date: row.date as string,
+    date: (row.date as string | null) ?? null,
+    datePrecision: (row.date_precision as Story['datePrecision']) || 'day',
+    dateMeans: (row.date_means as Story['dateMeans']) || 'happened',
     shortDescription: (row.short_description as string) || '',
     fullStoryCopy: (row.full_story_copy as string) || '',
     hope: (row.hope as string) || '',
@@ -77,7 +88,10 @@ export function rowToStory(row: Record<string, unknown>): Story {
     hiddenHeroes: row.hidden_heroes as string | undefined,
     humdrum: row.humdrum as string | undefined,
     headspace: row.headspace as string | undefined,
+    happenstance: row.happenstance as string | undefined,
+    humanNature: row.human_nature as string | undefined,
     audioPath: row.audio_path as string | undefined,
+    status: (row.status as StoryStatus) || 'raw',
     tags: (row.tags as string[]) || [],
     mood: row.mood as string | undefined,
     createdAt: row.created_at as string,
@@ -92,6 +106,9 @@ export function storyToRow(story: Partial<Story> & { teamId: string }) {
     team_id: story.teamId,
     ...(story.title !== undefined && { title: story.title }),
     ...(story.date !== undefined && { date: story.date }),
+    ...(story.datePrecision !== undefined && { date_precision: story.datePrecision }),
+    ...(story.dateMeans !== undefined && { date_means: story.dateMeans }),
+    ...(story.status !== undefined && { status: story.status }),
     ...(story.shortDescription !== undefined && { short_description: story.shortDescription }),
     ...(story.fullStoryCopy !== undefined && { full_story_copy: story.fullStoryCopy }),
     ...(story.hope !== undefined && { hope: story.hope }),
@@ -105,6 +122,8 @@ export function storyToRow(story: Partial<Story> & { teamId: string }) {
     ...(story.hiddenHeroes !== undefined && { hidden_heroes: story.hiddenHeroes || null }),
     ...(story.humdrum !== undefined && { humdrum: story.humdrum || null }),
     ...(story.headspace !== undefined && { headspace: story.headspace || null }),
+    ...(story.happenstance !== undefined && { happenstance: story.happenstance || null }),
+    ...(story.humanNature !== undefined && { human_nature: story.humanNature || null }),
     ...(story.audioPath !== undefined && { audio_path: story.audioPath || null }),
     ...(story.tags !== undefined && { tags: story.tags }),
     ...(story.mood !== undefined && { mood: story.mood || null }),

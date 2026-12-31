@@ -8,19 +8,21 @@ interface SearchBarProps {
 export function SearchBar({ value, onChange }: SearchBarProps) {
   return (
     <div className="relative">
-      <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
+      <Search size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-text-muted" />
       <input
-        type="text"
+        type="search"
+        aria-label="Search your stories"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Search stories..."
-        className="w-full bg-bg-white rounded-full pl-10 pr-10 py-2.5 text-caption shadow-card focus:outline-none focus:shadow-md transition-shadow"
+        placeholder="Search a word, a person, a place"
+        className="w-full bg-bg-white rounded-pill pl-12 pr-12 min-h-13 text-label [&::-webkit-search-cancel-button]:hidden shadow-card focus:outline-none focus:shadow-md transition-shadow"
       />
       {value && (
         <button
           type="button"
           onClick={() => onChange('')}
-          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-heading transition-colors"
+          aria-label="Clear the search"
+          className="absolute right-2 p-2 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-heading transition-colors"
         >
           <X size={16} />
         </button>

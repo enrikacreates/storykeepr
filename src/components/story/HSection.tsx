@@ -6,14 +6,14 @@ interface HSectionProps {
 }
 
 export function HSection({ item, value }: HSectionProps) {
-  if (!value) return null
+  if (!value?.trim()) return null
 
   return (
-    <div className={`${item.surface} rounded-lg p-4`}>
-      <h4 className="text-caption font-bold uppercase text-text-muted mb-1">
+    <div className={`${item.surface} rounded-lg p-5`}>
+      <h4 className="font-display text-body font-medium text-text-heading mb-1">
         {item.label}
       </h4>
-      <p className="text-caption text-text-heading leading-relaxed whitespace-pre-wrap">
+      <p className="text-label text-text-heading leading-relaxed whitespace-pre-wrap">
         {value}
       </p>
     </div>

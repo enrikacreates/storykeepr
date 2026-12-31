@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -14,6 +14,7 @@ import pg from 'pg'
 import { fakeSupabase } from './fake-supabase.mjs'
 import { answer } from '../server/local-api.js'
 import { createDb } from '../src/lib/ownDb.ts'
+import { makeStoryDate } from '../src/lib/storyDate.ts'
 import { rowToStory, storyToRow } from '../src/lib/types.ts'
 
 if (!['localhost', '127.0.0.1', '::1'].includes(new URL(process.env.DATABASE_URL).hostname)) throw new Error('These tests only run on a local database.')
@@ -39,8 +40,10 @@ before(async () => {
   process.env.VITE_SUPABASE_ANON_KEY = 'public'
   raw = new pg.Client({ connectionString: process.env.DATABASE_URL })
   await raw.connect()
-  const built = await run('build')
-  assert.equal(built.code, 0, built.out)
+  // Start from the tables as they were on moving day, so the test after the copy
+  // shows what the library update does to stories that are already there.
+  await raw.query('drop schema if exists storykeepr cascade')
+  await raw.query(readFileSync(new URL('../database/schema.sql', import.meta.url), 'utf8'))
   await raw.query('truncate storykeepr.stories, storykeepr.people, storykeepr.team_members')
   const { default: handler } = await import('../api/db.js')
   site = createServer((req, res) => answer(handler, req, res))
@@ -68,18 +71,43 @@ test('the copy brings every story across, word for word', async () => {
   assert.equal(supa.calls.writes, 0)
 })
 
-test('the library opens, newest first, exactly as before', async () => {
+test('the library update keeps every story as it was, and can run twice', async () => {
+  const before = (await raw.query('select * from storykeepr.stories order by id')).rows
+  for (let i = 0; i < 2; i++) {
+    const built = await run('build')
+    assert.equal(built.code, 0, built.out)
+  }
+  const after = (await raw.query('select * from storykeepr.stories order by id')).rows
+  assert.equal(after.length, 3)
+  after.forEach((row, i) => {
+    const { date_precision, date_means, status, happenstance, human_nature, ...rest } = row
+    assert.deepEqual(rest, before[i])
+    assert.deepEqual([date_precision, date_means, status, happenstance, human_nature], ['day', 'happened', 'raw', null, null])
+  })
+})
+
+test('the version of the app from before still saves and reads', async () => {
+  const db = as('ann')
+  const { data, error } = await db.from('stories').insert({ id: id(120), team_id: annTeam, title: 'Old app', date: '2026-12-01', hope: 'h' }).select().single()
+  assert.equal(error, null)
+  assert.equal(data.date, '2026-12-01')
+  assert.equal((await db.from('stories').update({ title: 'Old app 2', date: '2020-02-02' }).eq('id', id(120)).select('id')).error, null)
+  await db.from('stories').delete().eq('id', id(120))
+})
+
+test('the library opens, newest first', async () => {
   const { data, error } = await as('ann').from('stories').select('*').eq('team_id', annTeam).order('date', { ascending: false })
   assert.equal(error, null)
-  assert.deepEqual(data, [old.stories[1], old.stories[0]])
+  assert.deepEqual(data.map((r) => r.id), [id(102), id(101)])
+  for (const [i, was] of [old.stories[1], old.stories[0]].entries()) assert.deepEqual({ ...data[i], ...was }, data[i])
   assert.equal(rowToStory(data[0]).hiddenHeroes, 'Mama')
 })
 
 test('a guided story, with every H, saves and reads back', async () => {
   const db = as('ann')
   const fields = {
-    id: id(110), teamId: annTeam, title: "The porch's light", date: '2026-12-30', shortDescription: 's', fullStoryCopy: 'one\ntwo', hope: 'a', hangup: 'b', handle: 'c', heart: 'd', hindsight: 'e',
-    hook: 'f', humor: 'g', humility: 'h', hiddenHeroes: 'i', humdrum: 'j', headspace: 'k', tags: ['x', 'y, z'], mood: 'warm', audioPath: 'p.webm',
+    id: id(110), teamId: annTeam, title: "The porch's light", date: '2026-12-30', datePrecision: 'day', dateMeans: 'written', status: 'polishing', shortDescription: 's', fullStoryCopy: 'one\ntwo', hope: 'a', hangup: 'b', handle: 'c', heart: 'd', hindsight: 'e',
+    happenstance: 'l', humanNature: 'm', hook: 'f', humor: 'g', humility: 'h', hiddenHeroes: 'i', humdrum: 'j', headspace: 'k', tags: ['x', 'y, z'], mood: 'warm', audioPath: 'p.webm',
   }
   const { data, error } = await db.from('stories').insert(storyToRow(fields)).select().single()
   assert.equal(error, null)
@@ -96,10 +124,34 @@ test('a guided story, with every H, saves and reads back', async () => {
   assert.equal((await db.from('stories').select('*').eq('id', id(110)).single()).error.code, 'PGRST116')
 })
 
+test('a story can be from a month, a year, or no day known', async () => {
+  const db = as('ann')
+  const put = (more) => db.from('stories').update(storyToRow({ teamId: annTeam, ...more })).eq('id', id(101)).select()
+  const added = (await db.from('stories').select('*').eq('id', id(101)).single()).data.created_at
+  for (const [precision, parts, kept] of [['month', { month: 5, year: 2021 }, '2021-05-01'], ['year', { year: 2019 }, '2019-01-01'], ['none', {}, null], ['day', { day: '2023-03-08' }, '2023-03-08']]) {
+    const { data, error } = await put(makeStoryDate(precision, parts, 'written'))
+    assert.equal(error, null)
+    const back = rowToStory(data[0])
+    assert.deepEqual([back.date, back.datePrecision, back.dateMeans], [kept, precision, 'written'])
+    assert.equal(back.createdAt, added) // backdating a story never changes the day it was added
+  }
+  // A date that contradicts itself is refused, and what was there stays.
+  for (const bad of [{ date: null, datePrecision: 'day' }, { date: '2021-05-09', datePrecision: 'month' }, { date: '2021-05-01', datePrecision: 'year' }, { date: '2021-05-01', datePrecision: 'none' }, { datePrecision: 'week' }, { dateMeans: 'maybe' }, { status: 'done' }]) {
+    assert.equal((await put(bad)).error?.code, '23514', JSON.stringify(bad))
+  }
+  assert.equal((await db.from('stories').select('date').eq('id', id(101)).single()).data.date, '2023-03-08')
+})
+
+test('clearing a mood, an H or a recording sticks', async () => {
+  const db = as('ann')
+  const { data } = await db.from('stories').update(storyToRow({ teamId: annTeam, humor: '', hiddenHeroes: '', happenstance: '', audioPath: '', mood: '' })).eq('id', id(102)).select()
+  assert.deepEqual([data[0].humor, data[0].hidden_heroes, data[0].happenstance, data[0].audio_path, data[0].mood], [null, null, null, null, null])
+})
+
 test('a freeform story needs only a title', async () => {
   const db = as('ann')
   const { data } = await db.from('stories').insert({ team_id: annTeam, title: 'Just this', humor: undefined }).select().single()
-  assert.deepEqual([data.hope, data.humor, data.tags], ['', null, []])
+  assert.deepEqual([data.hope, data.humor, data.tags, data.status], ['', null, [], 'raw'])
   await db.from('stories').delete().eq('id', data.id)
 })
 

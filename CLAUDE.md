@@ -2,7 +2,7 @@
 
 ## What This App Is
 
-**StoryKeepr** is a personal story collection app built around the 5H Heart Story Framework (Hope, Hangup, Handle, Heart, Hindsight + 6 bonus H's). It gives a structured, beautiful place to capture life stories with narrative shape, audio recordings, and tags.
+**StoryKeepr** is the home for Enrika's stories, and only stories. They're written and polished here, and kept ready for a story moment. It leads with Enrika's published 7H Heart Story (hook, humdrum habit, hope, happenstance, hangup, human nature and happening, heart of the matter). The other H's stay in a fold.
 
 **Domain:** storykeepr.app
 **Brand:** Part of Small Gorilla Creative app suite
@@ -29,7 +29,7 @@
 - Sign-in, `teams`, `team_members` and audio files stay on the shared Supabase project: use `supabase` for those
 - `src/lib/ownDb.ts` sends a description of the query and `server/own-db.js` turns it into SQL. It covers the calls this app makes: add one when it's needed
 - The database decides who sees what. Each request runs as `app_user` with the person's id attached. Never read someone's stories outside `asPerson`
-- `database/schema.sql` is the whole structure, safe to run again with `node scripts/own-db/build.mjs`. A new table needs its row rule there AND its name in `api/db.js`
+- `database/schema.sql`, then `database/story-library.sql`, are the whole structure, safe to run again with `node scripts/own-db/build.mjs`. A new table needs its row rule there AND its name in `api/db.js`
 - `npm run dev` serves `/api/db` too, with `DATABASE_URL` in `.env.local`
 - `npm test` needs `DATABASE_URL` pointing at a throwaway database on localhost
 - `server/`, `scripts/own-db/` and `src/lib/ownDb.ts` are shared word for word with Crushit. Fix them together
@@ -39,10 +39,18 @@
 - `src/lib/auth.tsx` — AuthProvider with team fetching
 - `src/lib/storage.ts` — Audio upload/download to Supabase Storage
 - `src/lib/types.ts` — All TypeScript interfaces + row mapping functions
-- `src/lib/constants.ts` — 5H framework definitions, prompts, colors
+- `src/lib/constants.ts` — the 7H and the other H's, prompts, colors, and Raw / Polishing / Ready
+- `src/lib/storyDate.ts` — everything about when a story is from
+- `src/hooks/useStoryDraft.ts` — what an editor holds. All three editors share it, with `components/story/fields.tsx`
 
 ### Hooks Pattern
 Each feature has a hook: `useStories`, `useSearch`, `useAudioRecorder`. Hooks use `useState` + `useCallback` + fetch-on-mount. No TanStack Query or Zustand.
+
+### When a story is from
+- `date` is the story's own date. `created_at` is the day it was added. Never use one for the other
+- `date_precision` says how much is known: `day`, `month` (kept as its 1st), `year` (kept as Jan 1) or `none` (date is null). Always show a date through `formatStoryDate`, never the raw value
+- `date_means` says whether it's when the story `happened` or was `written`
+- The database refuses a date that contradicts itself
 
 ### Audio Pipeline
 1. User records via MediaRecorder API (useAudioRecorder hook)
@@ -54,6 +62,8 @@ Each feature has a hook: `useStories`, `useSearch`, `useAudioRecorder`. Hooks us
 
 ## Design System
 
+**The look is changing.** Enrika asked on 2026-12-31 for "something more modern, clean, chic" and is picking the style. Everything about the look is a token in `src/index.css` (colors, type, spacing, shapes, shadows). Keep it that way: screens name tokens, never a color or a size of their own.
+
 Uses **CreamyDesign** with these specifics:
 - **NO borders or outlines on ANY element** — shadows only
 - Cards: `shadow-card`, inputs: `shadow-input`, floating elements: `shadow-float`
@@ -63,12 +73,8 @@ Uses **CreamyDesign** with these specifics:
 - UI font: **Inter** (`font-sans`)
 - Focus states use box-shadow rings, not outline/border
 
-### 5H Surface Colors
-- Hope → `bg-surface-mint`
-- Hangup → `bg-surface-pink`
-- Handle → `bg-surface-beige`
-- Heart → `bg-surface-lavender`
-- Hindsight → `bg-primary-teal/10`
+### H Colors
+Each H names its surface token in `src/lib/constants.ts`.
 
 ---
 
@@ -78,7 +84,7 @@ All tables in the `storykeepr` schema of StoryKeepr's own database (`database/sc
 
 | Table | Purpose |
 |-------|---------|
-| `stories` | Main story data — all 5H + bonus fields, audio_path, tags (text[]), mood |
+| `stories` | Main story data — every H, the date and what's known of it, status, audio_path, tags (text[]), mood |
 
 Tags are stored as a `text[]` array column on stories (not a separate table).
 
@@ -90,10 +96,11 @@ RLS: `storykeepr.user_team_ids()` (SECURITY DEFINER) for team-scoped access.
 
 | Path | Page | Purpose |
 |------|------|---------|
-| `/` | LibraryPage | Story library with search and tag filters |
-| `/new` | NewStoryPage | Mode picker (Guided vs Freeform) |
-| `/story/:id` | StoryDetailPage | Full story view with 5H breakdown |
+| `/` | LibraryPage | Every story by date or by readiness, with search and tags |
+| `/new` | NewStoryPage | Just write, or walk through the 7H |
+| `/story/:id` | StoryDetailPage | The whole story, how ready it is, and its H's |
 | `/story/:id/edit` | EditStoryPage | Edit all story fields |
+| `/story/:id/date` | StoryDatePage | "When is this story from?" |
 | `/login` | LoginPage | Auth (sign in/up) |
 
 ---
@@ -113,7 +120,14 @@ DATABASE_URL=<StoryKeepr's own Neon database, server only>
 ```bash
 npm run dev    # Vite dev server on localhost:5173
 npm run build  # TypeScript check + Vite build
+npm run demo   # The real screens on made-up stories, in one file: demo/dist/index.html
 ```
+
+---
+
+## Releasing the story library (branch story-library)
+
+The database goes first, then the app: `node scripts/own-db/build.mjs` with the live `DATABASE_URL`. It only adds, and the app from before works on the changed table. The other way round, every save fails until the database catches up. `check.mjs` compares with the old Supabase copy, so it will report the new columns: it was for moving day and isn't needed again.
 
 ---
 
@@ -131,7 +145,7 @@ npm run build  # TypeScript check + Vite build
 
 ## Future
 
-- Claude API for story generation from 5H sections
+- "Keep this story" in Daily Story, then Lorna (story coach), who asks and never writes the story
 - Audio transcription via Whisper/Web Speech API
 - Export as JSON for cross-app portability (WorkshopBlocks, talks, content)
 

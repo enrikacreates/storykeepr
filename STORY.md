@@ -1,5 +1,20 @@
 # StoryKeepr: the story
 
+## 2026-12-31: A library that remembers when
+
+**What happened.** The first new piece of StoryKeepr, built as a test version. Stories line up by the day they're from. Each one is Raw, Polishing or Ready. Enrika's own 7H leads, and the other H's wait in a fold with everything already written in them. Not live: that waits for its own yes.
+
+**Why.** Enrika asked whether the Story Republic stories could be dated "retroactively too!", and picked the order: "Build it, 7H first".
+
+**The turns.**
+- Old stories rarely come with a full date. So a story can be from a day, a month, a year, or "Not sure yet". It never pretends to know more than it does.
+- The day a story was added and the day it's from were already two separate things in here. Most of the work was letting the second one be honest.
+- The app had five H's in front and the published framework has seven. Two were new, five already had a place. Nothing moved, so no words were lost.
+- Three small repairs came along. Clearing a mood, an H or a recording now sticks. A story written in the evening gets that day's date, not tomorrow's. And when stories can't be reached, the page says so, where it used to say there weren't any.
+- Halfway through, Enrika saw the drawing and asked for a face lift: "something more modern, clean, chic". So the whole look sits in one file, ready to be swapped.
+
+**What we learned.** Let people say "I don't know yet" and they'll bring in more. A form that insists on an exact date keeps old stories out. The same goes for any app that takes in old things: photos, receipts, letters.
+
 ## 2026-12-31: Back in rotation, in a home of its own
 
 **What happened.** StoryKeepr got its own database (Neon). Until now its stories sat inside The Daily Story's. Built and tested on this date, not live yet: going live waits for its own yes.

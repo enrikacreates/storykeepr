@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
-import type { Story } from '@/lib/types'
+import type { Story, StoryInput } from '@/lib/types'
+import { newestFirst } from '@/lib/storyDate'
 import { rowToStory, storyToRow } from '@/lib/types'
 import { storyDb } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
@@ -10,6 +11,7 @@ export function useStories() {
   const [stories, setStories] = useState<Story[]>([])
   const [tags, setTags] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
 
   const refresh = useCallback(async () => {
     if (!team) return
@@ -22,11 +24,13 @@ export function useStories() {
 
     if (error) {
       console.error('Could not load stories:', error.message)
+      setFailed(true)
       setLoading(false)
       return
     }
 
-    const mapped = (data || []).map(rowToStory)
+    setFailed(false)
+    const mapped = ((data || []) as Record<string, unknown>[]).map(rowToStory).sort(newestFirst)
     setStories(mapped)
 
     // Extract unique tags from all stories
@@ -44,9 +48,7 @@ export function useStories() {
     refresh()
   }, [refresh])
 
-  const createStory = useCallback(async (
-    data: Omit<Story, 'id' | 'teamId' | 'createdAt' | 'updatedAt' | 'audioPath'> & { audioBlob?: Blob }
-  ) => {
+  const createStory = useCallback(async (data: StoryInput) => {
     if (!team) return null
     const { audioBlob, ...fields } = data
     // The recording goes up first, under an id picked here. If it fails,
@@ -108,7 +110,7 @@ export function useStories() {
     await refresh()
   }, [stories, refresh])
 
-  return { stories, tags, loading, refresh, createStory, updateStory, removeStory }
+  return { stories, tags, loading, failed, refresh, createStory, updateStory, removeStory }
 }
 
 export function useStory(id: string | undefined) {

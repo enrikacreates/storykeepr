@@ -11,7 +11,7 @@ export function RecordButton({ isRecording, onStart, onStop }: RecordButtonProps
     <button
       type="button"
       onClick={isRecording ? onStop : onStart}
-      className={`flex items-center gap-2 rounded-full px-4 py-2 text-caption font-bold transition-all ${
+      className={`flex items-center gap-2 rounded-pill px-4 py-2 text-caption font-bold transition-all ${
         isRecording
           ? 'bg-error text-text-inverse animate-pulse'
           : 'bg-primary-teal text-text-inverse hover:opacity-90'

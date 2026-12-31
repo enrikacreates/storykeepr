@@ -2,6 +2,9 @@
  * STORYKEEPR — index.css
  * CreamyDesign System (shadow-only variant)
  *
+ * The whole look is in this file: colors, type, spacing, shapes, shadows.
+ * Screens only name these tokens, so a new style is a change here.
+ *
  * Structure:
  * 1. Fonts (Google Fonts import)
  * 2. Tailwind
@@ -34,7 +37,7 @@
 
   /* BRAND COLORS */
   --color-primary:       #0078D0;
-  --color-primary-teal:  #00AD9C;
+  --color-primary-teal:  #00776C;  /* dark enough to read, as words or under white */
   --color-primary-light: #1AB5DB;
   --color-mint:          #CCE6E3;
   --color-mint-dark:     #00AD9C;
@@ -67,11 +70,12 @@
   /* UI ELEMENT COLORS */
   --color-border:  transparent;
   --color-divider: #f0ebe5;
+  --color-dot-off: #d9d3cb;  /* the readiness dots not filled in yet */
 
   /* TEXT COLORS */
   --color-text:         #3F3F3F;
   --color-text-heading: #302d2e;
-  --color-text-muted:   #8a8a8a;
+  --color-text-muted:   #6B6663;
   --color-text-inverse: #ffffff;
 
   /* SEMANTIC COLORS */
@@ -120,6 +124,19 @@
 
   --text-caption: 0.875rem;
   --text-caption--line-height: 1.3125rem;
+
+  --text-badge: 0.75rem;
+  --text-badge--line-height: 1rem;
+
+  /* The library and the reading page */
+  --text-brand: 1.625rem;
+  --text-brand--line-height: 2rem;
+  --text-year: 1.875rem;
+  --text-year--line-height: 2.25rem;
+  --text-row: 1.125rem;
+  --text-row--line-height: 1.55rem;
+  --text-story: 1.0625rem;
+  --text-story--line-height: 1.8rem;
 }
 
 

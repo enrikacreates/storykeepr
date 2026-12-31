@@ -2,7 +2,7 @@
 export const APP = {
   name: 'StoryKeepr',
   schema: 'storykeepr',
-  sql: ['database/schema.sql'],
+  sql: ['database/schema.sql', 'database/story-library.sql'],
   /** If the old database answers with none of these, something is wrong, so stop. */
   must: 'stories',
   tables: { stories: ['id'] },

@@ -9,15 +9,15 @@ export function EmptyState() {
       <div className="w-16 h-16 rounded-full bg-surface-mint flex items-center justify-center mb-4">
         <BookOpen size={28} className="text-primary-teal" />
       </div>
-      <h2 className="text-h3 font-bold text-text-heading mb-2">No stories yet</h2>
+      <h2 className="font-display text-h2 font-medium text-text-heading mb-2">No stories yet</h2>
       <p className="text-body text-text-muted mb-6 max-w-xs">
-        Your story vault is empty. Start capturing the stories of your days.
+        This is where they'll live, by the day they're from.
       </p>
       <button
         onClick={() => navigate('/new')}
-        className="bg-primary-teal text-text-inverse rounded-full px-6 py-2.5 text-label font-bold hover:opacity-90 transition-opacity"
+        className="bg-primary-teal text-text-inverse rounded-pill px-7 min-h-12 text-label font-bold hover:opacity-90 transition-opacity"
       >
-        + Tell Your First Story
+        Tell your first story
       </button>
     </div>
   )

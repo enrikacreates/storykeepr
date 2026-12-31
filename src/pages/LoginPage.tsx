@@ -86,7 +86,7 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="bg-primary-teal text-text-inverse rounded-full px-6 py-2.5 text-label font-bold hover:opacity-90 transition-opacity disabled:opacity-50"
+            className="bg-primary-teal text-text-inverse rounded-pill px-6 py-2.5 text-label font-bold hover:opacity-90 transition-opacity disabled:opacity-50"
           >
             {submitting ? '...' : mode === 'signin' ? 'Sign In' : 'Sign Up'}
           </button>

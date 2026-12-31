@@ -11,17 +11,7 @@ export function FilterPills({ tags, activeTag, onSelectTag }: FilterPillsProps) 
 
   return (
     <div className="flex flex-wrap gap-2">
-      <button
-        type="button"
-        onClick={() => onSelectTag(null)}
-        className={`text-caption font-semibold px-3 py-1 rounded-full transition-colors ${
-          activeTag === null
-            ? 'bg-primary-teal text-text-inverse'
-            : 'bg-surface-gray text-text-muted'
-        }`}
-      >
-        All
-      </button>
+      <TagPill tag="All" active={activeTag === null} onClick={() => onSelectTag(null)} />
       {tags.map((tag) => (
         <TagPill
           key={tag}
